@@ -15,7 +15,8 @@ namespace {
 struct Options {
   std::string robot = "panda";
   std::string csv;
-  int steps = 500;
+  int steps = 1000;
+  bool moving = true;
   bool compare = false;
   bool geometry = false;
 };
@@ -26,6 +27,8 @@ Options parse(int argc, char **argv) {
     const std::string arg = argv[i];
     if (arg == "--compare")
       o.compare = true;
+    else if (arg == "--fixed")
+      o.moving = false;
     else if (arg == "--geometry")
       o.geometry = true;
     else if (arg == "--robot" && i + 1 < argc)
@@ -91,7 +94,7 @@ void geometry_row(std::ostream &out, const neo::Model &model, const neo::Vec3 &g
 void run(const Options &options) {
   const neo::Controller controller(neo::make_model(options.robot));
   const auto &model = controller.model();
-  const example::Scenario world(model);
+  const example::Scenario world(model, options.moving);
   auto q = world.start;
   auto reference = q;
   const double dt = example::period;
@@ -119,8 +122,9 @@ void run(const Options &options) {
   for (int i = 0; i < options.steps; ++i) {
     const double t = i * dt;
     const auto scene = world.at(t);
+    const auto goal = world.goal_at(model, t);
     const auto before = std::chrono::steady_clock::now();
-    const auto step = controller.step(q, world.target, dt, scene);
+    const auto step = controller.step(q, goal, dt, scene);
     const auto after = std::chrono::steady_clock::now();
     timings.push_back(std::chrono::duration<double, std::micro>(after - before).count());
     if (!step)
@@ -135,7 +139,7 @@ void run(const Options &options) {
     worst = std::max(worst, r.kkt);
     if (out.is_open()) {
       const auto tool = model.evaluate(q).tool;
-      const auto error = neo::pose_error(world.target, tool);
+      const auto error = neo::pose_error(goal, tool);
       out << t << ',' << tool.position.x() << ',' << tool.position.y() << ',' << tool.position.z()
           << ',' << scene[0].center.y() << ',' << error.head<3>().norm() << ','
           << error.tail<3>().norm() << ',' << r.gap << ',' << current_sphere_gap << ','
@@ -152,11 +156,11 @@ void run(const Options &options) {
         out << ',' << distance;
     }
     if (options.geometry)
-      geometry_row(out, model, world.target.position, scene, q,
+      geometry_row(out, model, goal.position, scene, q,
                    options.compare ? &reference : nullptr);
     if (options.compare) {
       // Only the offline comparison solver is blind to the external spheres.
-      const auto reference_step = controller.step(reference, world.target, dt);
+      const auto reference_step = controller.step(reference, goal, dt);
       if (!reference_step)
         throw std::runtime_error("Reference rollout failed");
       reference += dt * reference_step.velocity;
@@ -167,7 +171,8 @@ void run(const Options &options) {
   }
   if (out.is_open())
     out.close();
-  const auto final_error = neo::pose_error(world.target, model.evaluate(q).tool);
+  const auto final_error =
+      neo::pose_error(world.goal_at(model, options.steps * dt), model.evaluate(q).tool);
   std::sort(timings.begin(), timings.end());
   std::cout << options.robot << " | " << options.steps << " steps at " << dt << " s\n"
             << "Final error (mm, rad): " << final_error.head<3>().norm() * 1000 << ", "
@@ -184,7 +189,7 @@ void run(const Options &options) {
 
 int main(int argc, char **argv) {
   if (argc == 2 && std::string(argv[1]) == "--help") {
-    std::cout << "neo_demo [--robot panda|ur5e|iiwa14|axis09] [--steps N] "
+    std::cout << "neo_demo [--robot panda|ur5e|iiwa14|axis09] [--steps N] [--fixed] "
                  "[--csv trace.csv] [--compare] [--geometry]\n";
     return 0;
   }

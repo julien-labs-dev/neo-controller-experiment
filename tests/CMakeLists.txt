@@ -14,7 +14,7 @@ neo_test(solver)
 
 if(NEO_BUILD_DEMO)
   foreach(name panda ur5e iiwa14 axis09)
-    add_test(NAME demo_${name} COMMAND neo_demo --robot ${name} --compare --steps 500)
+    add_test(NAME demo_${name} COMMAND neo_demo --robot ${name} --compare)
   endforeach()
   add_test(NAME reject_bad_steps COMMAND neo_demo --steps 2.5)
   add_test(NAME reject_missing_trace COMMAND neo_demo --geometry)

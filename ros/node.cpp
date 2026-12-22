@@ -105,6 +105,9 @@ private:
       metric("gap_m", data->gap);
       metric("manipulability_m3", data->manipulability);
       metric("active_constraints", data->active_count);
+      metric("active_obstacle_rows", std::count_if(
+          data->active.begin(), data->active.begin() + data->active_count,
+          [](const neo::Constraint &row) { return row.kind == neo::ConstraintKind::obstacle; }));
       metric("kkt_residual", data->kkt);
       if (visual_->get_subscription_count() > 0)
         visual_->publish(

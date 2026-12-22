@@ -8,15 +8,36 @@ namespace neo_ros {
 using Markers = visualization_msgs::msg::MarkerArray;
 using Marker = visualization_msgs::msg::Marker;
 
+inline auto obstacle_color(std::size_t i) {
+  constexpr float palette[][3] = {{1, .32f, .08f}, {.16f, .77f, 1},
+                                  {1, .34f, .69f}, {1, .76f, .1f}};
+  const auto &rgb = palette[i % 4];
+  std_msgs::msg::ColorRGBA color;
+  color.r = rgb[0];
+  color.g = rgb[1];
+  color.b = rgb[2];
+  color.a = .79f;
+  return color;
+}
+
+inline auto target_color() {
+  std_msgs::msg::ColorRGBA color;
+  color.r = .25f;
+  color.g = 1;
+  color.b = .44f;
+  color.a = 1;
+  return color;
+}
+
 inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Model &model,
                             const neo::Joints &q, const neo::Scene &scene,
                             const neo::Pose &target) {
   Markers output;
-  auto add = [&](int type, const neo::Vec3 &p, double diameter, bool obstacle = false) -> Marker & {
+  auto add = [&](int type, const neo::Vec3 &p, double diameter, bool scene_item = false) -> Marker & {
     const auto id = static_cast<int>(output.markers.size());
     auto &m = output.markers.emplace_back();
     m.header = header;
-    m.ns = obstacle || type == Marker::ARROW ? "Scene" : "Capsules";
+    m.ns = scene_item ? "Scene" : "Capsules";
     m.id = id;
     m.type = type;
     m.action = Marker::ADD;
@@ -24,10 +45,10 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
     m.pose.position = point(p);
     m.pose.orientation.w = 1.0;
     m.scale.x = m.scale.y = m.scale.z = diameter;
-    m.color.r = obstacle ? 1.0f : .18f;
-    m.color.g = obstacle ? .36f : .76f;
-    m.color.b = obstacle ? .16f : .88f;
-    m.color.a = obstacle ? .58f : .35f;
+    m.color.r = .18f;
+    m.color.g = .76f;
+    m.color.b = .88f;
+    m.color.a = .35f;
     return m;
   };
   const auto fk = model.evaluate(q);
@@ -48,14 +69,13 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
     add(Marker::SPHERE, a, diameter);
     add(Marker::SPHERE, b, diameter);
   }
-  for (const auto &s : scene)
-    add(Marker::SPHERE, s.center, 2 * s.radius, true);
-  auto &goal = add(Marker::ARROW, target.position, .025);
-  goal.scale.x = .12;
+  for (std::size_t i = 0; i < scene.size(); ++i)
+    add(Marker::SPHERE, scene[i].center, 2 * scene[i].radius, true).color = obstacle_color(i);
+  add(Marker::SPHERE, target.position, .04, true).color = target_color();
+  auto &goal = add(Marker::ARROW, target.position, .017, true);
+  goal.scale.x = .09;
   goal.pose.orientation = quaternion(target.orientation);
-  goal.color.g = 1;
-  goal.color.b = .3f;
-  goal.color.a = 1;
+  goal.color = target_color();
   return output;
 }
 } // namespace neo_ros

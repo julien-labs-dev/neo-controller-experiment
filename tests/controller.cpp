@@ -145,6 +145,42 @@ void capacity() {
   check_stopped(c.step(q, goal, period, full), Status::invalid_input, max_dof);
 }
 
+void moving_rollout(const char *id) {
+  const Controller c(make_model(id));
+  const auto &model = c.model();
+  const example::Scenario demo(model, true);
+  auto q = demo.start, baseline = q;
+  std::array<int, 4> hits{};
+  double blind_gap = 1, excursion = 0;
+  for (int tick = 0; tick < 2000; ++tick) {
+    const double t = tick * period;
+    const auto scene = demo.at(t), next = demo.at(t + period);
+    CHECK(scene.size() == hits.size());
+    for (std::size_t i = 0; i < scene.size(); ++i) {
+      CHECK((scene[i].center + period * scene[i].velocity - next[i].center).norm() < 1e-10);
+      for (std::size_t j = 0; j < i; ++j)
+        CHECK((scene[i].center - scene[j].center).norm() > scene[i].radius + scene[j].radius);
+    }
+    const auto goal = demo.goal_at(model, t);
+    const auto step = c.step(q, goal, period, scene);
+    const auto blind = c.step(baseline, goal, period);
+    CHECK(step && blind);
+    CHECK(step.report.swept_gap > .004 * model.scale());
+    for (int i = 0; i < step.report.active_count; ++i) {
+      const auto &row = step.report.active[i];
+      if (row.kind == ConstraintKind::obstacle)
+        ++hits.at(row.other);
+    }
+    blind_gap = std::min(blind_gap, model.sphere_clearance(baseline, scene));
+    if (t > example::Scenario::cycle)
+      excursion = std::max(excursion, (model.evaluate(q).tool.position - demo.target.position).norm());
+    q += period * step.velocity;
+    baseline += period * blind.velocity;
+  }
+  CHECK(blind_gap < 0 && excursion > .25);
+  CHECK(std::count_if(hits.begin(), hits.end(), [](int n) { return n > 10; }) >= 3);
+}
+
 void rollout(const char *id) {
   const Controller c(make_model(id));
   const auto &model = c.model();
@@ -190,6 +226,8 @@ int main() {
   limits_and_merit();
   check_recovery_direction();
   capacity();
-  for (const char *id : {"panda", "ur5e", "iiwa14", "axis09"})
+  for (const char *id : {"panda", "ur5e", "iiwa14", "axis09"}) {
     rollout(id);
+    moving_rollout(id);
+  }
 }

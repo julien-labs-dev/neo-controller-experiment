@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stack', choices=('mock', 'demo'), default='mock', nargs='?')
     parser.add_argument('--model', choices=('panda', 'iiwa14', 'ur5e'), default='panda')
+    parser.add_argument('--fixed', action='store_true', help='Use the fixed reference goal')
     args = parser.parse_args()
     if args.stack == 'mock' and args.model != 'panda':
         parser.error('The ros2_control mock has a Panda URDF. Use demo for other models.')
@@ -31,11 +32,14 @@ def main():
     topic = f'/neo_{args.stack}/markers'
     # Show the initial joint state while RViz loads meshes, before motion begins.
     launch = ['ros2', 'launch', 'neo_controller', args.stack + '.launch.py', 'start_delay:=2.0']
+    if args.fixed:
+        launch.append('moving:=false')
     if args.stack == 'demo':
         launch.append('model:=' + args.model)
     else:
         viewer.extend(['--ros-args', '-r', '/neo_demo/markers:=' + topic,
-                       '-r', '/neo_demo/robot_description:=/neo_mock/robot_description'])
+                       '-r', '/neo_demo/robot_description:=/neo_mock/robot_description',
+                       '-r', '/neo_demo/paths:=/neo_mock/paths'])
 
     processes = []
     try:

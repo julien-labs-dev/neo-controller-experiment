@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Check a five-second Panda comparison trace without third-party dependencies."""
+"""Validate one ten-second moving Panda cycle without third-party dependencies."""
 
 import argparse
 import csv
@@ -22,7 +22,7 @@ def check_geometry(row: dict[str, float], tick: int) -> None:
             end = point(f'{prefix}link{i}')
             axis = [b - a for a, b in zip(start, end)]
             norm2 = sum(v * v for v in axis)
-            for sphere in ('sphere1', 'sphere2'):
+            for sphere in ('sphere1', 'sphere2', 'sphere3', 'sphere4'):
                 center = point(sphere)
                 dot = sum((p - a) * v for p, a, v in zip(center, start, axis))
                 t = min(1.0, max(0.0, dot / norm2)) if norm2 else 0.0
@@ -39,8 +39,8 @@ def check_trace(path: Path) -> None:
     with path.open(encoding='utf-8', newline='') as stream:
         rows = [{key: float(value) for key, value in row.items()}
                 for row in csv.DictReader(stream)]
-    if len(rows) != 500:
-        raise ValueError(f'Expected 500 rows in {path}, got {len(rows)}')
+    if len(rows) != 1000:
+        raise ValueError(f'Expected 1000 rows in {path}, got {len(rows)}')
     for tick, row in enumerate(rows):
         if not all(math.isfinite(x) for x in row.values()):
             raise ValueError(f'Non-finite data at tick {tick}')
@@ -60,11 +60,14 @@ def check_trace(path: Path) -> None:
     closest = min(row['sphere_gap_m'] for row in rows)
     baseline = min(row['unaware_sphere_gap_m'] for row in rows)
     active = sum(row['active_obstacle'] for row in rows)
-    if not (0.048 < closest < 0.050 and -0.018 < baseline < -0.016 and 40 <= active <= 50):
+    if not (0.026 < closest < 0.027 and -0.073 < baseline < -0.071 and 585 <= active <= 605):
         raise ValueError('The comparison no longer reproduces the documented obstacle encounter')
-    if max(rows[-1]['position_error_m'], rows[-1]['orientation_error_rad']) >= 1e-4:
-        raise ValueError('The last recorded flange pose is outside the convergence tolerance')
-    print(f'500 samples verified. Closest sphere gap {1000*closest:.1f} mm, '
+    if 'goal_x_m' in rows[0]:
+        for name in ('goal', 'sphere1', 'sphere2', 'sphere3', 'sphere4'):
+            axes = [[row[f'{name}_{a}_m'] for row in rows] for a in 'xyz']
+            if max(max(values) - min(values) for values in axes) < 0.15:
+                raise ValueError(f'{name} did not complete its expected sweep')
+    print(f'1000 samples verified. Closest sphere gap {1000*closest:.1f} mm, '
           f'baseline {1000*baseline:.1f} mm, active for {int(active)} ticks.')
 
 

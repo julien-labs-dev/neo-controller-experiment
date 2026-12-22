@@ -45,10 +45,14 @@ def generate_launch_description():
         Node(package='neo_controller', executable='neo_node', namespace=namespace,
              remappings=states, parameters=[{'period_ms': period_ms}], output='screen'),
         Node(package='neo_controller', executable='neo_scenario', namespace=namespace,
-             parameters=[{'simulate_feedback': False, 'period_ms': period_ms}], output='screen'),
+             parameters=[{'simulate_feedback': False, 'period_ms': period_ms,
+                          'moving': LaunchConfiguration('moving'),
+                          'start_paused': LaunchConfiguration('start_paused')}], output='screen'),
     ]
     return LaunchDescription([
         DeclareLaunchArgument('start_delay', default_value='0.0'),
+        DeclareLaunchArgument('moving', default_value='true'),
+        DeclareLaunchArgument('start_paused', default_value='false'),
         after_activation(feedback, 'Joint state broadcaster', [velocity]),
         after_activation(velocity, 'Velocity controller', [
             TimerAction(period=LaunchConfiguration('start_delay'), actions=tracking)]),

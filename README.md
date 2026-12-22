@@ -3,11 +3,12 @@
 [![Build and test](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml)
 [Interactive planner](https://julienpassama.com/en/planning.html) · [Control law](docs/control.md) · [ROS 2 interfaces](docs/ros2.md) · [Releases](https://github.com/julien-labs-dev/neo-controller-experiment/releases)
 
-A moving obstacle crosses a robot arm’s path halfway through a reach. Can the
-arm still reach the target without hitting it? This C++17 implementation of
-[Haviland and Corke’s NEO controller](https://doi.org/10.1109/LRA.2021.3056060)
-solves a quadratic program at each step. It balances 6D tracking and
-manipulability while limiting the approach speed near obstacles and joint limits.
+How closely can a robot arm follow a moving target when four obstacles
+cross its path? This C++17 experiment implements a variant of
+[Haviland and Corke’s NEO controller](https://doi.org/10.1109/LRA.2021.3056060).
+Every 10 ms it solves a quadratic program for joint velocities, balancing
+6D pose tracking and manipulability while limiting the approach speed
+near obstacles and joint limits.
 
 | Franka Panda | Universal Robots UR5e | KUKA LBR iiwa 14 |
 | :---: | :---: | :---: |
@@ -35,17 +36,21 @@ ros2 run neo_controller view demo --model ur5e
 ros2 run neo_controller view demo --model iiwa14
 ```
 
-Orange spheres are obstacles. The green arrow marks the target x-axis.
-Enable **NEO → Namespaces → Capsules** to see the shapes used for distance
-checks. See the [headless launches and TF conventions](docs/ros2.md) for details.
+Each sphere follows the curve of its colour. Green shows the requested
+flange path and the arrow marks the target x-axis. Toggle **Paths** to hide
+the curves or **NEO → Namespaces → Capsules** to inspect the collision
+model. Add `--fixed` for the separate fixed-target test.
+[Headless launches and TF conventions](docs/ros2.md)
 
 ## Reproduce the experiment
 
-In the same Panda scene, the closest sampled gap was **48.9 mm** with obstacle
-feedback and **−17.1 mm** without it. A negative gap means the collision shapes
-overlapped. [Compare the two runs](docs/reach.gif) · [Clearance plot](docs/clearance.png)
+Over one 10 s Panda cycle, the smallest sampled gap between the arm and
+a sphere was **26.7 mm**. With the same target and no obstacle input it
+was **-71.7 mm**, meaning the collision volumes overlapped. Avoidance
+can pull the arm away from the target. The [reference results](docs/validation.md#reference-run)
+report tracking error and minimum distances for all four numerical models.
 
-Run the comparison from the repository root with Eigen 3.4+, CMake 3.22+ and Ninja.
+Run from the repository root with Eigen 3.4+, CMake 3.22+, Ninja and Python 3.10+.
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=OFF
@@ -57,7 +62,7 @@ python3 tools/check_trace.py build/panda.csv
 
 The [test suite](docs/validation.md) checks the solver, 32 reference states
 from the browser simulator and the closed loop. The [ROS tests](docs/ros2.md#run-the-integration-tests)
-check invalid feedback and compare each robot’s TF pose with its target.
+check fault recovery, moving obstacles and convergence to fixed poses in TF.
 [Minimal C++ example](examples/consumer/main.cpp) · [Build and CI](CONTRIBUTING.md)
 
 **Simulation only.** Collision checks use capsules and exclude the Panda

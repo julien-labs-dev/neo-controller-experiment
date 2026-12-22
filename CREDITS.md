@@ -54,10 +54,9 @@ Julien's portfolio in this order.
 `tests/data/simulator.sha256` identifies the concatenated source revision
 after line-ending normalization. `tests/data/simulator.csv` contains 32
 numerical reference states. Neither the browser application nor its graphics
-libraries are required to run the tests. The GIF and clearance plot in this
-repository are generated from the C++ simulation. The three RViz screenshots
-show this simulation with the ROS models credited below. No physical-robot logs
-are used.
+libraries are required to run the tests. The three RViz screenshots show the moving
+target and four obstacles with the ROS models credited below. All traces
+come from simulation.
 
 ## Robot data
 
@@ -109,10 +108,6 @@ licenses. The build obtains dependencies separately.
   [Doxygen](https://www.doxygen.nl/), [GitHub Actions](https://docs.github.com/actions)
   and the [ROS base image](https://github.com/osrf/docker_images/tree/master/ros/jazzy/ubuntu/noble/ros-base) support builds,
   documentation and delivery. [RViz](https://github.com/ros2/rviz) renders the live scene.
-- The optional figures use [Matplotlib](https://matplotlib.org/),
-  [NumPy](https://numpy.org/), [Pillow](https://python-pillow.org/) and
-  [DejaVu Sans](https://dejavu-fonts.github.io/). The GitHub release assets
-  contain rendered images without font files.
 
 ## Citation
 

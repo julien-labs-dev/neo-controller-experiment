@@ -9,7 +9,7 @@ launcher connects to a robot driver.
 ## Build the package
 
 Use a sourced ROS 2 Jazzy environment on Ubuntu 24.04 (Linux or WSL 2).
-From a colcon workspace containing this repository in `src/neo_controller`:
+Run the following commands in a colcon workspace with this repository in `src/neo_controller`.
 
 ```bash
 rosdep install --from-paths src/neo_controller --ignore-src -y
@@ -36,14 +36,20 @@ ros2 launch neo_controller demo.launch.py model:=panda
 ```
 
 Choose `panda`, `ur5e`, `iiwa14` or `axis09`. The default namespace is
-`neo_demo`. The scenario integrates the last valid velocity command at the
-configured period, publishes joint feedback and supplies a goal and two
-spheres. The moving sphere starts on the first nonzero command. The scenario
-stops integrating an expired command and refuses a step outside the model's
-joint limits. The goal stays fixed after the reach.
+`neo_demo`. The [scenario](../examples/scenario.hpp) moves a 6D target and four
+spheres in a repeating 10 s cycle. The first nonzero command starts the
+clock. The scenario integrates the last valid velocity at the configured
+period, publishes joint feedback, stops integrating expired commands and
+rejects steps outside the model's joint limits.
 
-In another terminal, inspect commands and tracking metrics. Restart the
-launcher to replay the reach.
+Pass `moving:=false` to either launch file to use the fixed reference pose
+with one moving and one stationary obstacle. For a synchronized start, use
+`start_paused:=true`, then send `ros2 topic pub --once /neo_demo/start std_msgs/msg/Empty '{}'`
+from a second terminal. The mock namespace is `/neo_mock`. Joint feedback
+continues while paused. The controller issues zeros until a valid target and
+scene arrive.
+
+In another terminal, inspect commands and tracking metrics.
 
 ```bash
 ros2 topic echo /neo_demo/velocity_controller/commands --once
@@ -68,7 +74,8 @@ flowchart LR
   B -->|JointState| N
   B -->|JointState| P[robot_state_publisher]
   P -->|TF and description| R[RViz]
-  N -->|MarkerArray| R
+  N -->|Live markers| R
+  S -->|Reference paths| R
   N -->|DiagnosticArray| D[Observer]
 ```
 
@@ -108,13 +115,19 @@ ros2 run neo_controller view demo --model iiwa14
 ros2 run neo_controller view demo --model panda
 ```
 
-Run one command at a time. The viewer waits for both RViz subscriptions and
-sets `start_delay:=2.0` to show the initial pose before the reach. Headless
-launches default to zero delay.
-Close RViz to stop the launch. The [preset](../config/neo.rviz) displays the
-installed robot meshes, orange obstacles and a green goal x-axis. Enable
-**NEO → Namespaces → Capsules** to overlay the controller's collision model.
-The mesh itself is not used for distance checks. Markers expire after 350 ms.
+Run one command at a time. The viewer waits for RViz subscriptions and
+sets `start_delay:=2.0` to show the initial pose. Headless launches default
+to zero delay. Add `--fixed` for the fixed goal. Close RViz to stop the launch.
+
+- **NEO → Namespaces → Scene** shows four coloured spheres and a green target. The arrow
+  points along the target's x-axis. Live markers expire after 350 ms.
+- **Paths** toggles the full reference curves. Each sphere follows its own
+  colour. Green traces the commanded flange position. These curves come
+  from the [scenario publisher](../ros/scenario.cpp), independently of the
+  actual arm motion. They remain available to late subscribers.
+- **NEO → Namespaces → Capsules** overlays the collision model. Distances
+  are calculated from the capsules. The [RViz preset](../config/neo.rviz)
+  uses the ROS meshes for display only.
 
 The [adapter](../ros/neo_description.py) maps the [ROS models](../CREDITS.md#ros-descriptions)
 to `joint_1` through `joint_N`. Inspect the controlled pose with
@@ -140,7 +153,9 @@ recent complete snapshots received, with independent age checks.
 | In | `obstacles` | [`neo_controller/msg/Scene`](../msg/Scene.msg) | Fresh snapshot of 0–8 [moving spheres](../msg/MovingSphere.msg). Reliable, depth 1 |
 | Out | `velocity_controller/commands` | `std_msgs/msg/Float64MultiArray` | Ordered joint velocities in rad/s, one per configured name. Reliable, depth 1 |
 | Out | `diagnostics` | `diagnostic_msgs/msg/DiagnosticArray` | Status changes and reports at approximately 10 Hz. Reliable, depth 5 |
-| Out | `markers` | `visualization_msgs/msg/MarkerArray` | Collision volumes and goal. Reliable, depth 1 |
+| Out | `markers` | `visualization_msgs/msg/MarkerArray` | Collision volumes and current goal. Reliable, depth 1 |
+| Scenario out | `paths` | `visualization_msgs/msg/MarkerArray` | Reference curves. Reliable, transient local, depth 1 |
+| Scenario in | `start` | `std_msgs/msg/Empty` | Release the startup pause when `start_paused` is true |
 
 A scene carries a single timestamp and frame. Each sphere has a centre in m,
 a positive radius in m and a velocity in m/s. A fresh empty array explicitly
@@ -159,6 +174,8 @@ does not transform frames or synchronize different clocks.
 | `timeout_ms` | 100 | Maximum age for each input, at least two periods and at most 1000 ms |
 | `manipulability_gain` | 1.0 | Nonnegative secondary objective gain on `neo_node` |
 | `simulate_feedback` | `true` | Only on `neo_scenario`. Disabled by the mock launcher |
+| `moving` | `true` | On `neo_scenario`, switch between the repeating scene and the fixed reference reach |
+| `start_paused` | `false` | Withhold goals and scenes until the first `start` message |
 
 Parameters in this table are read-only after startup. For a custom simulated
 source, run the controller on its own in a fresh namespace and publish all
@@ -177,8 +194,10 @@ name, a mismatched position count or a nonfinite required angle is rejected.
 ## Diagnose a stopped arm
 
 A successful report includes `position_error_m`, `orientation_error_rad`,
-`gap_m`, `manipulability_m3`, `active_constraints` and `kkt_residual`. The gap
-is the minimum over floor, selected self-pairs and external objects. Read
+`gap_m`, `manipulability_m3`, `active_constraints`, `active_obstacle_rows` and
+`kkt_residual`. The gap is the minimum over floor, selected self-pairs and
+external objects. A positive `active_obstacle_rows` count means that one
+or more obstacle constraints bind at the current control step. Read
 `status[0].message` on error.
 
 | Message | What to check |

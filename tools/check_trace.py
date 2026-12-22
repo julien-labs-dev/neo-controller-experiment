@@ -15,6 +15,9 @@ def check_geometry(row: dict[str, float], tick: int) -> None:
 
     if math.dist(point('link7'), tuple(row[f'{a}_m'] for a in 'xyz')) > 1e-10:
         raise ValueError(f'Flange position mismatch at tick {tick}')
+    error = math.dist(point('link7'), point('goal'))
+    if abs(error - row['position_error_m']) > 1e-10:
+        raise ValueError(f'Inconsistent tracking error at tick {tick}')
     for prefix in ('', 'unaware_'):
         start = (0.0, 0.0, 0.0)
         closest = math.inf
@@ -35,21 +38,27 @@ def check_geometry(row: dict[str, float], tick: int) -> None:
             raise ValueError(f'Inconsistent collision geometry at tick {tick}')
 
 
-def check_trace(path: Path) -> None:
+def read_trace(path: Path) -> list[dict[str, float]]:
     with path.open(encoding='utf-8', newline='') as stream:
-        rows = [{key: float(value) for key, value in row.items()}
+        return [{key: float(value) for key, value in row.items()}
                 for row in csv.DictReader(stream)]
+
+
+def check_trace(path: Path) -> None:
+    rows = read_trace(path)
     if len(rows) != 1000:
         raise ValueError(f'Expected 1000 rows in {path}, got {len(rows)}')
+    required = {'swept_gap_m', 'unaware_sphere_gap_m', 'sphere4_radius_m', 'link7_radius_m'}
+    if not required.issubset(rows[0]) or 'q8_rad' in rows[0]:
+        raise ValueError('Use the moving Panda scenario with --compare --geometry --csv PATH')
     for tick, row in enumerate(rows):
         if not all(math.isfinite(x) for x in row.values()):
             raise ValueError(f'Non-finite data at tick {tick}')
         if abs(row['time_s'] - tick * 0.01) > 1e-10:
             raise ValueError(f'Incorrect timestamp at tick {tick}')
-        if row['clearance_m'] < 0.004 or row['kkt'] >= 1e-5:
+        if not (0.004 < row['swept_gap_m'] <= row['clearance_m']) or row['kkt'] >= 1e-5:
             raise ValueError(f'Unsafe sample or poor QP residual at tick {tick}')
-        if 'goal_x_m' in row:
-            check_geometry(row, tick)
+        check_geometry(row, tick)
         if tick > 0:
             previous = rows[tick - 1]
             for joint in range(1, 8):
@@ -62,11 +71,10 @@ def check_trace(path: Path) -> None:
     active = sum(row['active_obstacle'] for row in rows)
     if not (0.026 < closest < 0.027 and -0.073 < baseline < -0.071 and 585 <= active <= 605):
         raise ValueError('The comparison no longer reproduces the documented obstacle encounter')
-    if 'goal_x_m' in rows[0]:
-        for name in ('goal', 'sphere1', 'sphere2', 'sphere3', 'sphere4'):
-            axes = [[row[f'{name}_{a}_m'] for row in rows] for a in 'xyz']
-            if max(max(values) - min(values) for values in axes) < 0.15:
-                raise ValueError(f'{name} did not complete its expected sweep')
+    for name in ('goal', 'sphere1', 'sphere2', 'sphere3', 'sphere4'):
+        axes = [[row[f'{name}_{a}_m'] for row in rows] for a in 'xyz']
+        if max(max(values) - min(values) for values in axes) < 0.15:
+            raise ValueError(f'{name} did not complete its expected sweep')
     print(f'1000 samples verified. Closest sphere gap {1000*closest:.1f} mm, '
           f'baseline {1000*baseline:.1f} mm, active for {int(active)} ticks.')
 
@@ -74,4 +82,7 @@ def check_trace(path: Path) -> None:
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('csv', type=Path)
-    check_trace(parser.parse_args().csv)
+    try:
+        check_trace(parser.parse_args().csv)
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(str(error))

@@ -103,7 +103,7 @@ void run(const Options &options) {
     out.exceptions(std::ios::failbit | std::ios::badbit);
     out.open(options.csv);
     out << "time_s,x_m,y_m,z_m,obstacle_y_m,position_error_m,orientation_error_rad,"
-           "clearance_m,sphere_gap_m,manipulability_m3,active_obstacle,kkt";
+           "clearance_m,swept_gap_m,sphere_gap_m,manipulability_m3,active_obstacle,kkt";
     for (int i = 0; i < model.dof(); ++i)
       out << ",q" << i + 1 << "_rad";
     for (int i = 0; i < model.dof(); ++i)
@@ -116,6 +116,7 @@ void run(const Options &options) {
   }
 
   double gap = 1e9, sphere_gap = 1e9, worst = 0, unaware_gap = 1e9;
+  double position_sum = 0, angle_sum = 0;
   int active_steps = 0;
   std::vector<double> timings;
   timings.reserve(options.steps);
@@ -137,13 +138,16 @@ void run(const Options &options) {
     const double current_sphere_gap = model.sphere_clearance(q, scene);
     sphere_gap = std::min(sphere_gap, current_sphere_gap);
     worst = std::max(worst, r.kkt);
+    const auto tool = model.evaluate(q).tool;
+    const auto error = neo::pose_error(goal, tool);
+    position_sum += error.head<3>().norm();
+    angle_sum += error.tail<3>().norm();
     if (out.is_open()) {
-      const auto tool = model.evaluate(q).tool;
-      const auto error = neo::pose_error(goal, tool);
       out << t << ',' << tool.position.x() << ',' << tool.position.y() << ',' << tool.position.z()
           << ',' << scene[0].center.y() << ',' << error.head<3>().norm() << ','
-          << error.tail<3>().norm() << ',' << r.gap << ',' << current_sphere_gap << ','
-          << r.manipulability << ',' << static_cast<int>(avoiding) << ',' << r.kkt;
+          << error.tail<3>().norm() << ',' << r.gap << ',' << r.swept_gap << ','
+          << current_sphere_gap << ',' << r.manipulability << ',' << static_cast<int>(avoiding)
+          << ',' << r.kkt;
       for (double angle : q)
         out << ',' << angle;
       for (double speed : step.velocity)
@@ -174,6 +178,8 @@ void run(const Options &options) {
       neo::pose_error(world.goal_at(model, options.steps * dt), model.evaluate(q).tool);
   std::sort(timings.begin(), timings.end());
   std::cout << options.robot << " | " << options.steps << " steps at " << dt << " s\n"
+            << "Mean error (mm, rad): " << 1000 * position_sum / options.steps << ", "
+            << angle_sum / options.steps << "\n"
             << "Final error (mm, rad): " << final_error.head<3>().norm() * 1000 << ", "
             << final_error.tail<3>().norm() << "\nMinimum sampled clearance (mm): " << gap * 1000
             << "\nMinimum sphere gap at ticks (mm): " << sphere_gap * 1000

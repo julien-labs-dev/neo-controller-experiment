@@ -199,6 +199,10 @@ the rotation ambiguity at exactly π. Sampled checks can miss contact between
 samples. A retreat command may be infeasible, and an external object may keep
 moving after rejection.
 
+The [moving scenario](validation.md#reference-run) can request poses
+that are reachable in free space but obstructed by a sphere. The tracking
+slack allows a pose error when avoidance is active.
+
 The model has no mesh-level guarantees, tool attachments, acceleration or
 jerk constraints, inertial model, actuation delay or certified stop. The
 bounded QP is useful for profiling. The ROS node uses a general-purpose

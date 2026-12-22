@@ -11,7 +11,7 @@ namespace example {
 inline constexpr double period = 0.01;
 inline constexpr double degree = 3.14159265358979323846 / 180.0;
 
-// The fixed reference matches the portfolio planner. The moving demo shares its start.
+// The fixed and moving scenarios share the same initial joint configuration.
 struct Scenario {
   neo::Joints start;
   neo::Pose target;

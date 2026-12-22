@@ -1,10 +1,17 @@
 # Credits and sources
 
-## Project and AI disclosure
+## NEO controller
 
-**Julien Passama** · Project direction, original [robotics portfolio](https://julienpassama.com/en/)
-and the [interactive 6D planning experiment](https://julienpassama.com/en/planning.html)
-that this repository builds on.
+**Jesse Haviland and Peter Corke** developed NEO. Both the interactive
+demonstration and the C++/ROS 2 implementation adapt their controller.
+Credit the authors' [paper](https://doi.org/10.1109/LRA.2021.3056060) for the
+method. Their [project page](https://jhavl.github.io/neo/) presents NEO and
+the original experiments.
+
+## Implementation and AI disclosure
+
+Julien Passama maintains this independent simulation project. It is
+unaffiliated with the authors, their institutions or the robot manufacturers.
 
 **This project was developed with AI assistance.** [OpenAI Codex](https://openai.com/codex/)
 contributed to the C++ implementation, ROS 2 integration, tests, CI/CD
@@ -13,17 +20,12 @@ includes reproducible numerical checks and simulation tests. AI-assisted
 work can contain errors. Review the assumptions and validate the software
 independently before adapting it to another system.
 
-The NEO algorithm is the work of Jesse Haviland and Peter Corke. This
-repository is an independent implementation for simulation. It has no
-affiliation with the paper's authors, their institutions or the robot
-manufacturers.
-
 ## Research
 
 - **Jesse Haviland and Peter Corke, 2021.** [NEO, IEEE Robotics and Automation Letters](https://doi.org/10.1109/LRA.2021.3056060).
   The [open manuscript, equations 19–29](https://arxiv.org/pdf/2010.08686#page=5)
   and [authors' project page](https://jhavl.github.io/neo/) describe the
-  reactive motion optimization problem. This port uses a reduced QP,
+  reactive motion optimization problem. This implementation uses a reduced QP,
   simulation-specific gains, finite-difference gradients and additional
   distance checks.
 - **Tsuneo Yoshikawa, 1985.** [Manipulability of Robotic Mechanisms](https://doi.org/10.1177/027836498500400201).
@@ -39,33 +41,24 @@ manufacturers.
 
 ## Source of the simulator fixtures
 
-The original [planner documentation](https://julienpassama.com/en/documentation/planification.html)
-and [source notes](https://julienpassama.com/en/sources.html) describe the
-browser experiment. The optional exporter uses the following scripts from
-Julien's portfolio in this order.
+The 32 regression cases in `tests/data/simulator.csv` come from a frozen
+JavaScript adaptation of Haviland and Corke’s method. These are simulation
+outputs generated for this project, separate from the authors’ experiments.
+The script `tools/export_reference.cjs` lists the six files in load order.
+Their combined digest after line-ending normalization is stored in
+`tests/data/simulator.sha256`. See `docs/validation.md` for the replay procedure.
 
-1. [Analysis and matrix operations](https://julienpassama.com/assets/js/bras/analysis.js)
-2. [Mechanical limits and model references](https://julienpassama.com/assets/js/bras/mechanics.js)
-3. [Arm geometry and kinematics](https://julienpassama.com/assets/js/bras/robots.js)
-4. [Planning utilities](https://julienpassama.com/assets/js/planification/planning.js)
-5. [Scene geometry and collision distances](https://julienpassama.com/assets/js/planification/motion.js)
-6. [NEO control law and QP solver](https://julienpassama.com/assets/js/planification/neo.js)
-
-`tests/data/simulator.sha256` identifies the concatenated source revision
-after line-ending normalization. `tests/data/simulator.csv` contains 32
-numerical reference states. Neither the browser application nor its graphics
-libraries are required to run the tests. The three RViz screenshots show the moving
-target and four obstacles with the ROS models credited below. All traces
-come from simulation.
+The three RViz screenshots show the moving target and four obstacles with
+the ROS models credited below. All traces come from simulation.
 
 ## Robot data
 
 | Preset | Source and adaptation |
 | --- | --- |
 | Franka Emika Panda | Franka Robotics [arm frames](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/common/franka_arm.xacro) and [Panda joint limits](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/panda/joint_limits.yaml). The control model ends at the flange |
-| Universal Robots UR5e | [DH table](https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/) and [UR5e manual](https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR5e-PDF_online/710-965-00_UR5e_User_Manual_en_Global.pdf#page=15). The elbow range mirrors the portfolio preset |
+| Universal Robots UR5e | [DH table](https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/) and [UR5e manual](https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR5e-PDF_online/710-965-00_UR5e_User_Manual_en_Global.pdf#page=15). The simulated elbow is limited to ±160° |
 | KUKA LBR iiwa 14 R820 | Haydar Karhan and Zafer Bingül, [Machines 13(10), 944, Table 8](https://www.mdpi.com/2075-1702/13/10/944), converted to standard DH. The preset adds a 126 mm terminal offset and uses [joint ratings from the KUKA manual, p. 22](https://res.cloudinary.com/reshape-prod/image/upload/v1706642086/products/documents/dq4j02zplk582s3qcemj.pdf#page=22) |
-| Axis 09 | Original [nine-axis simulation model](https://julienpassama.com/en/sources.html#axis09) from Julien Passama's portfolio |
+| Axis 09 | Nine-axis simulation geometry defined in `src/presets.cpp` |
 
 The capsule radii, exclusion rules, collision margins, gains, start and goal
 postures and obstacle trajectories are simulation design choices. They are

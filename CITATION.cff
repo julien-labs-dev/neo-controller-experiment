@@ -1,18 +1,16 @@
 cff-version: 1.2.0
-message: "Cite this software for the implementation and Haviland and Corke for the original NEO algorithm."
+message: "Please cite Jesse Haviland and Peter Corke for NEO. This repository provides an independent implementation for simulation."
 type: software
 title: "NEO Controller for C++ and ROS 2"
 version: "0.1.0"
 repository-code: "https://github.com/julien-labs-dev/neo-controller-experiment"
-url: "https://julienpassama.com/en/planning.html"
 license: MIT
 authors:
   - family-names: Passama
     given-names: Julien
-    website: "https://julienpassama.com/"
 abstract: >-
-  AI-assisted implementation of reactive pose tracking for simulated robot
-  manipulators. Includes a reduced quadratic program, a dual active-set solver,
+  AI-assisted implementation of Jesse Haviland and Peter Corke’s NEO
+  controller for simulated manipulators. Includes a reduced quadratic program, a dual active-set solver,
   moving obstacle constraints and ROS 2 Jazzy feedback scenarios.
 keywords:
   - robotics
@@ -20,17 +18,18 @@ keywords:
   - quadratic programming
   - ROS 2
   - C++
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Haviland
+      given-names: Jesse
+    - family-names: Corke
+      given-names: Peter
+  title: "NEO: A Novel Expeditious Optimisation Algorithm for Reactive Motion Control of Manipulators"
+  journal: IEEE Robotics and Automation Letters
+  year: 2021
+  doi: "10.1109/LRA.2021.3056060"
 references:
-  - type: article
-    authors:
-      - family-names: Haviland
-        given-names: Jesse
-      - family-names: Corke
-        given-names: Peter
-    title: "NEO: A Novel Expeditious Optimisation Algorithm for Reactive Motion Control of Manipulators"
-    journal: IEEE Robotics and Automation Letters
-    year: 2021
-    doi: "10.1109/LRA.2021.3056060"
   - type: article
     authors:
       - family-names: Yoshikawa

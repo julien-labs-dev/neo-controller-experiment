@@ -1,11 +1,11 @@
 # NEO Controller Experiment
 
 [![Build and test](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml)
-[Interactive planner](https://julienpassama.com/en/planning.html) · [Control law](docs/control.md) · [ROS 2 interfaces](docs/ros2.md) · [Releases](https://github.com/julien-labs-dev/neo-controller-experiment/releases)
+[NEO by Jesse Haviland and Peter Corke](https://jhavl.github.io/neo/) · [Control law](docs/control.md) · [ROS 2 interfaces](docs/ros2.md) · [Releases](https://github.com/julien-labs-dev/neo-controller-experiment/releases)
 
 How closely can a robot arm follow a moving target when four obstacles
-cross its path? This C++17 experiment implements a variant of
-[Haviland and Corke’s NEO controller](https://doi.org/10.1109/LRA.2021.3056060).
+cross its path? Both this C++17 implementation and the interactive demo
+are based on [Jesse Haviland and Peter Corke’s NEO controller](https://doi.org/10.1109/LRA.2021.3056060).
 Every 10 ms it solves a quadratic program for joint velocities, balancing
 6D pose tracking and manipulability while limiting the approach speed
 near obstacles and joint limits.
@@ -68,6 +68,6 @@ check fault recovery, moving obstacles and convergence to fixed poses in TF.
 **Simulation only.** Collision checks use capsules and exclude the Panda
 fingers. This project provides no hardware safety or hard real-time guarantees. [Model limits](docs/control.md#limits)
 
-Developed by [Julien Passama](https://julienpassama.com/en/) with assistance
-from **OpenAI Codex** for implementation, tests, CI and documentation.
+Julien Passama maintains this independent implementation. **OpenAI Codex**
+assisted with development, tests, CI and documentation.
 [Credits and model sources](CREDITS.md) · [Citation](CITATION.cff) · [MIT license](LICENSE)

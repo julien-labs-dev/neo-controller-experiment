@@ -4,7 +4,7 @@
 
 A visually plausible trajectory can hide a sign error. The tests check
 kinematics, the optimizer and the feedback loop separately. They also compare
-the complete C++ command against recorded states of the original simulator.
+the complete C++ command against recorded states of an earlier JavaScript simulation.
 
 ## Repeat the standalone checks
 
@@ -130,21 +130,20 @@ The C++ test starts each sample from its recorded angles to avoid accumulating
 roundoff across the replay. On the reference build the largest joint velocity
 difference was about 8.42 × 10⁻¹¹ rad/s. Nineteen samples had active constraints.
 
-The [exporter](../tools/export_reference.cjs) evaluates
-[six local scripts](../CREDITS.md#source-of-the-simulator-fixtures) from
-the portfolio in a fixed order. The [digest](../tests/data/simulator.sha256)
-covers the concatenated JavaScript sources with LF line endings. It identifies
-the original implementation used to generate the fixtures. It is not a digest
-of the CSV. The live site can evolve independently.
+The [exporter](../tools/export_reference.cjs) reads six scripts from a frozen
+JavaScript adaptation of [Haviland and Corke’s NEO controller](https://jhavl.github.io/neo/).
+The [digest](../tests/data/simulator.sha256) covers the concatenated JavaScript
+sources with LF line endings. Only the recorded data and digest are included
+here. The [fixture notes](../CREDITS.md#source-of-the-simulator-fixtures)
+describe their provenance.
 
-The data is committed. Normal builds and CI require neither Node.js nor a
-portfolio checkout. To refresh after an intentional reference change, use
-Node.js 20+ and a trusted local copy of the original portfolio. The export
-executes JavaScript and replaces both fixture files. Review the diff before
-accepting it.
+The committed CSV is sufficient for all C++ tests. Regeneration is optional
+and requires Node.js 20+ and a trusted copy of the matching JavaScript
+snapshot with the four reference presets. The exporter executes those files
+and replaces both fixtures. Review the diff before accepting it.
 
 ```bash
-node tools/export_reference.cjs /path/to/portfolio
+node tools/export_reference.cjs /path/to/snapshot
 git diff -- tests/data
 ctest --test-dir build --output-on-failure -R simulator
 ```

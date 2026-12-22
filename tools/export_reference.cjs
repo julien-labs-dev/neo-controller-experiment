@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// Optional provenance tool. Run only on a trusted local copy of the portfolio.
-// The committed fixtures allow CTest to run without Node or the portfolio.
+// Optional provenance tool. Run only on a trusted local copy of the reference JavaScript snapshot.
+// The committed fixtures allow CTest to run without Node or that snapshot.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-if (process.argv.length !== 3) throw Error('Usage: node tools/export_reference.cjs PORTFOLIO_ROOT');
+if (process.argv.length !== 3) throw Error('Usage: node tools/export_reference.cjs SNAPSHOT_ROOT');
 const root = path.resolve(process.argv[2], 'assets/js');
 const files = ['bras/analysis', 'bras/mechanics', 'bras/robots', 'planification/planning',
                'planification/motion', 'planification/neo'];

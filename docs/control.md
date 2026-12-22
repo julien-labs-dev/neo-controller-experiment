@@ -2,8 +2,8 @@
 
 [Overview](../README.md) · [ROS 2 interface](ros2.md) · [Validation](validation.md)
 
-The [original planner](https://julienpassama.com/en/planning.html) updates a small
-quadratic program every time the arm or an obstacle moves. This library keeps
+[Jesse Haviland and Peter Corke’s NEO controller](https://jhavl.github.io/neo/)
+solves a quadratic program at each control step. This library keeps
 that control law separate from the simulation clock, middleware and rendering.
 A call to [`Controller::step`](../src/controller.cpp) computes one velocity
 command. It does not choose waypoints or remember the previous command.
@@ -167,8 +167,7 @@ and collision radii before reusing a chain.
    rejected step returns a status and a zero vector of the model's size.
    Only successful steps guarantee a complete report.
 
-These checks deliberately go beyond the [browser implementation](https://julienpassama.com/assets/js/planification/neo.js).
-The C++ port checks both ends of each floor capsule, bounds the sampling work
+The C++ implementation checks both ends of each floor capsule, bounds the sampling work
 and rejects very small clearances before attempting a step.
 
 ## Robot presets and sources
@@ -183,7 +182,7 @@ inspired each preset.
 | `panda` | 7 | Franka [frame description](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/common/franka_arm.xacro) and [joint limits](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/panda/joint_limits.yaml). Flange at 107 mm, no hand |
 | `ur5e` | 6 | [Universal Robots DH parameters](https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/) and [UR5e manual](https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR5e-PDF_online/710-965-00_UR5e_User_Manual_en_Global.pdf#page=15). The simulator limits the elbow to ±160° |
 | `iiwa14` | 7 | KUKA LBR iiwa 14 R820. [Table 8](https://www.mdpi.com/2075-1702/13/10/944) converted to standard DH, a 126 mm terminal offset and [joint ratings, p. 22](https://res.cloudinary.com/reshape-prod/image/upload/v1706642086/products/documents/dq4j02zplk582s3qcemj.pdf#page=22) |
-| `axis09` | 9 | Original redundant arm from [the portfolio](https://julienpassama.com/en/sources.html#axis09) |
+| `axis09` | 9 | Nine-axis simulation model defined in [presets.cpp](../src/presets.cpp) |
 
 To define a chain, pass a `std::vector<neo::Joint>` to `neo::Model`.
 Each joint supplies `a, d, alpha, lower, upper, speed, home, radius` in SI

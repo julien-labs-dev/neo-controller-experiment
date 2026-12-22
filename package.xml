@@ -2,12 +2,11 @@
 <package format="3">
   <name>neo_controller</name>
   <version>0.1.0</version>
-  <description>Reactive pose tracking and velocity dampers for simulated robot arms.</description>
+  <description>An independent implementation of the NEO controller by Jesse Haviland and Peter Corke for simulated robot arms.</description>
   <maintainer email="julien.passama@gmail.com">Julien Passama</maintainer>
   <license>MIT</license>
   <url type="repository">https://github.com/julien-labs-dev/neo-controller-experiment</url>
   <url type="bugtracker">https://github.com/julien-labs-dev/neo-controller-experiment/issues</url>
-  <url type="website">https://julienpassama.com/en/planning.html</url>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>

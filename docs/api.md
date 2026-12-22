@@ -1,6 +1,7 @@
 # NEO Controller C++ API
 
-A C++17 library for reactive pose tracking in simulation. The library uses
+A C++17 adaptation of the [NEO controller by Jesse Haviland and Peter Corke](https://jhavl.github.io/neo/)
+for reactive pose tracking in simulation. The library uses
 Eigen, and the optional ROS 2 node calls the same control step as the
 standalone demo.
 
@@ -41,5 +42,5 @@ integrate state, manage message freshness or certify a physical stop.
 
 The source archive includes the control derivation in `docs/control.md`,
 the ROS launch guide in `docs/ros2.md` and the numerical tests in
-`docs/validation.md`. See the [interactive simulator](https://julienpassama.com/en/planning.html)
-for the browser experiment behind this implementation.
+`docs/validation.md`. The [NEO paper](https://doi.org/10.1109/LRA.2021.3056060)
+describes the underlying method.

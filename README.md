@@ -57,6 +57,17 @@ error, sampled clearance, optimality residuals and measured step times.
 The Python check uses the standard library and expects the default Panda comparison.
 Add `--geometry` to export the collision shapes and [rebuild the animation](docs/validation.md#rebuild-the-figures).
 
+### Interactive replay
+
+Use Python 3.10+ and the built demo to generate a single offline HTML file.
+Open `build/replay.html` in a browser to orbit the arm, zoom, switch models,
+inspect each joint velocity, or jump to the minimum baseline gap with **Closest pass**.
+The viewer replays C++ results. It has no connection to ROS or physical equipment.
+
+```bash
+python3 tools/replay.py --demo build/examples/neo_demo --output build/replay.html
+```
+
 ## Use the library
 
 A step consumes the measured joint angles, a goal, a time horizon and an

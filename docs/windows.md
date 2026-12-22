@@ -21,9 +21,12 @@ cmake --build build/msvc --config Release --parallel 2
 ctest --test-dir build/msvc -C Release --output-on-failure
 ./build/msvc/examples/Release/neo_demo.exe --robot panda --compare --csv build/panda.csv
 python tools/check_trace.py build/panda.csv
+python tools/replay.py --demo build/msvc/examples/Release/neo_demo.exe --output build/replay.html
+Start-Process ./build/replay.html
 ```
 
-The last command needs Python 3. The library, demo and CTest suite do not.
+The trace checker and interactive replay use Python 3.10+ with the standard library.
+The library, demo and CTest suite work without Python.
 With a GCC or Clang toolchain and Ninja, use the single-configuration CMake
 commands in the [README](../README.md#reproduce-the-experiment) with a matching
 Eigen installation.

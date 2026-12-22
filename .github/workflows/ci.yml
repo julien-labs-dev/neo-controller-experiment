@@ -1,0 +1,150 @@
+name: Build, test and package
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  core:
+    name: Core / ${{ matrix.compiler }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: g++
+            mode: Release
+            instrument: 'OFF'
+          - compiler: clang++
+            mode: Debug
+            instrument: 'ON'
+    env:
+      CXX: ${{ matrix.compiler }}
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libeigen3-dev ninja-build doxygen
+          if [[ "${{ matrix.instrument }}" == "ON" ]]; then
+            sudo apt-get install -y --no-install-recommends clang libclang-rt-dev
+          fi
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DNEO_WITH_ROS2=OFF -DNEO_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_BUILD_TYPE=${{ matrix.mode }} -DCMAKE_CXX_FLAGS_DEBUG="-O1 -g1" \
+            -DNEO_SANITIZERS=${{ matrix.instrument }} -DNEO_CHECK_ALLOCATIONS=${{ matrix.instrument }}
+      - name: Compile and run regression tests
+        run: |
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure --timeout 120
+          build/examples/neo_demo --compare --geometry --csv build/panda.csv
+          python3 tools/check_trace.py build/panda.csv
+      - name: Install, consume and package
+        if: matrix.mode == 'Release'
+        run: |
+          cmake --install build --prefix "$PWD/build/prefix"
+          test -s build/prefix/share/neo_controller/CREDITS.md
+          test -s build/prefix/share/neo_controller/CITATION.cff
+          cmake -S examples/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/build/prefix"
+          cmake --build build/consumer
+          ctest --test-dir build/consumer --output-on-failure
+          doxygen docs/Doxyfile
+          version=$(python3 -c 'import xml.etree.ElementTree as e; print(e.parse("package.xml").findtext("version"))')
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
+          python3 tools/release.py --tag "$tag" --demo build/examples/neo_demo --out dist
+          (cd dist && sha256sum --check SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.mode == 'Release'
+        with:
+          name: release-bundle
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Core / MSVC
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Eigen headers
+        run: ./tools/install_eigen.ps1 -Prefix "$env:RUNNER_TEMP/eigen"
+      - name: Configure
+        run: cmake -S . -B build "-DCMAKE_PREFIX_PATH=$env:RUNNER_TEMP/eigen" -DNEO_WITH_ROS2=OFF -DNEO_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  ros:
+    name: ROS 2 Jazzy / ros2_control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      ROS_DOMAIN_ID: '76'
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src/neo_controller
+          persist-credentials: false
+      - uses: ros-tooling/setup-ros@2d60e14bc521d89ecbf9b5a9703159fdae7b993e # 0.7.22
+        with:
+          required-ros-distributions: jazzy
+      - name: Install declared dependencies
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
+      - name: Build and run the installed demos
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=ON
+          source install/setup.bash
+          colcon test --event-handlers console_direct+ --return-code-on-test-failure
+      - name: Test report
+        if: always()
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon test-result --verbose
+
+  release:
+    name: Prepare draft release
+    needs: [core, windows, ros]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: dist
+      - name: Verify and attach to a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --title "NEO Controller $GITHUB_REF_NAME" --generate-notes ./*

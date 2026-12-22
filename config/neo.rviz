@@ -1,0 +1,46 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Fixed Frame: base_link
+    Background Color: 24; 38; 51
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Floor
+      Enabled: true
+      Cell Size: 0.1
+      Plane Cell Count: 24
+      Plane: XY
+      Color: 129; 147; 165
+      Alpha: 0.25
+      Reference Frame: base_link
+    - Class: rviz_default_plugins/MarkerArray
+      Name: NEO geometry
+      Enabled: true
+      Marker Topic:
+        Value: /neo_demo/markers
+        Depth: 1
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/FocusCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 2.4
+      Focal Point:
+        X: 0.15
+        Y: 0
+        Z: 0.45
+      Pitch: 0.36
+      Yaw: 0.78
+      Target Frame: base_link
+Window Geometry:
+  Width: 1220
+  Height: 775

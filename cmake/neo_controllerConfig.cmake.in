@@ -1,0 +1,5 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+find_dependency(Eigen3 @Eigen3_VERSION_MAJOR@.@Eigen3_VERSION_MINOR@ CONFIG)
+include("${CMAKE_CURRENT_LIST_DIR}/neoTargets.cmake")
+check_required_components(neo_controller)

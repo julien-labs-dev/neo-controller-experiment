@@ -1,0 +1,59 @@
+cff-version: 1.2.0
+message: "Cite this software for the implementation and Haviland and Corke for the original NEO algorithm."
+type: software
+title: "NEO Controller for C++ and ROS 2"
+version: "0.1.0"
+license: MIT
+authors:
+  - family-names: Passama
+    given-names: Julien
+    website: "https://julienpassama.com/"
+abstract: >-
+  AI-assisted implementation of reactive pose tracking for simulated robot
+  manipulators. Includes a reduced quadratic program, a dual active-set solver,
+  moving obstacle constraints and ROS 2 Jazzy feedback scenarios.
+keywords:
+  - robotics
+  - motion control
+  - quadratic programming
+  - ROS 2
+  - C++
+references:
+  - type: article
+    authors:
+      - family-names: Haviland
+        given-names: Jesse
+      - family-names: Corke
+        given-names: Peter
+    title: "NEO: A Novel Expeditious Optimisation Algorithm for Reactive Motion Control of Manipulators"
+    journal: IEEE Robotics and Automation Letters
+    year: 2021
+    doi: "10.1109/LRA.2021.3056060"
+  - type: article
+    authors:
+      - family-names: Yoshikawa
+        given-names: Tsuneo
+    title: Manipulability of Robotic Mechanisms
+    journal: The International Journal of Robotics Research
+    year: 1985
+    doi: "10.1177/027836498500400201"
+  - type: article
+    authors:
+      - family-names: Goldfarb
+        given-names: Donald
+      - family-names: Idnani
+        given-names: Ashok
+    title: A numerically stable dual method for solving strictly convex quadratic programs
+    journal: Mathematical Programming
+    year: 1983
+    doi: "10.1007/BF02591962"
+  - type: article
+    authors:
+      - family-names: Karhan
+        given-names: Haydar
+      - family-names: Bingül
+        given-names: Zafer
+    title: "Automatic Determination of the Denavit–Hartenberg Parameters for the Forward Kinematics of All Serial Robots: Novel Kinematics Toolbox"
+    journal: Machines
+    year: 2025
+    doi: "10.3390/machines13100944"

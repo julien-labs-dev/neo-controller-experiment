@@ -10,6 +10,7 @@
   <url type="website">https://julienpassama.com/en/planning.html</url>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
   <buildtool_depend>rosidl_default_generators</buildtool_depend>
   <depend>eigen</depend>
   <depend>rclcpp</depend>
@@ -29,6 +30,9 @@
   <exec_depend>velocity_controllers</exec_depend>
   <exec_depend>hardware_interface</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>moveit_resources_panda_description</exec_depend>
+  <exec_depend>ur_description</exec_depend>
+  <exec_depend>kuka_lbr_iiwa_support</exec_depend>
   <exec_depend>xacro</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>ros2run</exec_depend>
@@ -37,6 +41,7 @@
   <test_depend>launch_testing_ament_cmake</test_depend>
   <test_depend>launch_testing_ros</test_depend>
   <test_depend>python3-pytest</test_depend>
+  <test_depend>tf2_ros_py</test_depend>
   <member_of_group>rosidl_interface_packages</member_of_group>
   <export>
     <build_type>ament_cmake</build_type>

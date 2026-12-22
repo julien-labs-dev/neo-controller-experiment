@@ -16,7 +16,7 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
     const auto id = static_cast<int>(output.markers.size());
     auto &m = output.markers.emplace_back();
     m.header = header;
-    m.ns = "neo";
+    m.ns = obstacle || type == Marker::ARROW ? "Scene" : "Capsules";
     m.id = id;
     m.type = type;
     m.action = Marker::ADD;
@@ -27,7 +27,7 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
     m.color.r = obstacle ? 1.0f : .18f;
     m.color.g = obstacle ? .36f : .76f;
     m.color.b = obstacle ? .16f : .88f;
-    m.color.a = obstacle ? .65f : .85f;
+    m.color.a = obstacle ? .58f : .35f;
     return m;
   };
   const auto fk = model.evaluate(q);
@@ -51,6 +51,7 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
   goal.pose.orientation = quaternion(target.orientation);
   goal.color.g = 1;
   goal.color.b = .3f;
+  goal.color.a = 1;
   return output;
 }
 } // namespace neo_ros

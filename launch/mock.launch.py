@@ -9,12 +9,13 @@ from launch.actions import EmitEvent, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch_ros.actions import Node
-import xacro
+from launch_ros.parameter_descriptions import ParameterValue
+from neo_description import robot_description
 
 
 def generate_launch_description():
     share = Path(get_package_share_directory('neo_controller'))
-    xml = xacro.process_file(str(share / 'urdf' / 'panda.urdf.xacro')).toxml()
+    xml = ParameterValue(robot_description('panda', mock=True), value_type=str)
     config = str(share / 'config' / 'controllers.yaml')
     namespace = 'neo_mock'
     period_ms = 10

@@ -17,9 +17,24 @@ Visualization Manager:
       Color: 129; 147; 165
       Alpha: 0.25
       Reference Frame: base_link
-    - Class: rviz_default_plugins/MarkerArray
-      Name: NEO geometry
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
       Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /neo_demo/robot_description
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Visual Enabled: true
+      Collision Enabled: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: NEO
+      Enabled: true
+      Namespaces:
+        Capsules: false
+        Scene: true
       Topic:
         Value: /neo_demo/markers
         Depth: 1
@@ -33,13 +48,13 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 2.4
+      Distance: 2.15
       Focal Point:
-        X: 0.15
+        X: 0.24
         Y: 0
         Z: 0.45
-      Pitch: 0.36
-      Yaw: 0.78
+      Pitch: 0.32
+      Yaw: 1.24
       Target Frame: base_link
 Window Geometry:
   Width: 1220

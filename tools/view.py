@@ -17,7 +17,7 @@ import rclpy.signals
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stack', choices=('mock', 'demo'), default='mock', nargs='?')
-    parser.add_argument('--model', choices=('panda', 'iiwa14', 'ur5e', 'axis09'), default='panda')
+    parser.add_argument('--model', choices=('panda', 'iiwa14', 'ur5e'), default='panda')
     args = parser.parse_args()
     if args.stack == 'mock' and args.model != 'panda':
         parser.error('The ros2_control mock has a Panda URDF. Use demo for other models.')
@@ -33,7 +33,8 @@ def main():
     if args.stack == 'demo':
         launch.append('model:=' + args.model)
     else:
-        viewer.extend(['--ros-args', '-r', '/neo_demo/markers:=' + topic])
+        viewer.extend(['--ros-args', '-r', '/neo_demo/markers:=' + topic,
+                       '-r', '/neo_demo/robot_description:=/neo_mock/robot_description'])
 
     processes = []
     try:

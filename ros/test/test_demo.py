@@ -9,6 +9,7 @@ import unittest
 
 from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import DiagnosticArray
+from geometry_msgs.msg import PoseStamped
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -17,15 +18,20 @@ import rclpy
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
+from tf2_ros import Buffer, TransformListener
 from visualization_msgs.msg import MarkerArray
 
 STACK = os.environ.get('NEO_TEST_STACK', 'demo')
+MODEL = os.environ.get('NEO_TEST_MODEL', 'panda')
+LIMITS = {'panda': [2.175] * 4 + [2.61] * 3, 'ur5e': [math.pi] * 6,
+          'iiwa14': [math.radians(v) for v in (85, 85, 100, 75, 130, 135, 135)]}
 
 
 def generate_test_description():
     path = Path(get_package_share_directory('neo_controller')) / 'launch' / f'{STACK}.launch.py'
     return LaunchDescription([
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path))),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),
+                                 launch_arguments={'model': MODEL}.items() if STACK == 'demo' else []),
         launch_testing.actions.ReadyToTest(),
     ])
 
@@ -42,6 +48,12 @@ class TestDemo(unittest.TestCase):
         self.speeds = []
         self.positions = []
         self.markers = 0
+        self.goal = None
+        frames = Buffer()
+        listener = TransformListener(frames, node)
+        self.addCleanup(listener.unregister)
+        node.create_subscription(PoseStamped, 'target_pose',
+                                 lambda msg: setattr(self, 'goal', msg.pose), 1)
         self.last_status = 'no diagnostics'
         topic = 'joint_state_broadcaster/joint_states' if STACK == 'mock' else 'joint_states'
         node.create_subscription(DiagnosticArray, 'diagnostics', self.on_report, 10)
@@ -55,7 +67,8 @@ class TestDemo(unittest.TestCase):
             rclpy.spin_once(node, timeout_sec=0.05)
             if (len(self.errors) > 10 and self.errors[-1] < 0.002
                     and self.orientation_errors[-1] < 0.01 and self.markers
-                    and self.positions and self.speeds):
+                    and self.positions and self.speeds and self.goal
+                    and self.tip_reached(frames)):
                 break
         print(f'{STACK} reports={len(self.errors)} commands={len(self.speeds)} '
               f'joint_states={len(self.positions)} markers={self.markers} '
@@ -67,9 +80,20 @@ class TestDemo(unittest.TestCase):
         self.assertLess(self.orientation_errors[-1], 0.01)
         self.assertGreater(min(self.gaps), 0.004)
         self.assertGreater(max(self.speeds), 0.1)
-        self.assertLessEqual(max(self.speeds), 2.610001)
+        self.assertTrue(self.tip_reached(frames), f'{MODEL}: URDF tip does not match NEO target')
         self.assertGreater(max(self.positions) - min(self.positions), 0.05)
         self.assertGreater(self.markers, 10)
+
+    def tip_reached(self, frames):
+        # TF is calculated independently by robot_state_publisher from the installed URDF.
+        now = rclpy.time.Time()
+        if not self.goal or not frames.can_transform('base_link', 'neo_tip', now):
+            return False
+        tip = frames.lookup_transform('base_link', 'neo_tip', now).transform
+        distance = math.sqrt(sum((getattr(self.goal.position, c) - getattr(tip.translation, c))**2
+                                 for c in 'xyz'))
+        dot = sum(getattr(self.goal.orientation, c) * getattr(tip.rotation, c) for c in 'xyzw')
+        return distance < 0.002 and abs(dot) > math.cos(0.01 / 2)
 
     def on_report(self, msg):
         status = msg.status[0]
@@ -83,9 +107,9 @@ class TestDemo(unittest.TestCase):
             self.assertTrue(all(math.isfinite(x) for x in metrics.values()))
 
     def on_command(self, msg):
-        self.assertEqual(len(msg.data), 7)
+        self.assertEqual(len(msg.data), len(LIMITS[MODEL]))
         self.assertTrue(all(math.isfinite(x) for x in msg.data))
-        for value, limit in zip(msg.data, [2.175] * 4 + [2.61] * 3):
+        for value, limit in zip(msg.data, LIMITS[MODEL]):
             self.assertLessEqual(abs(value), limit + 1e-8)
         self.speeds.append(max(abs(value) for value in msg.data))
 
@@ -94,4 +118,5 @@ class TestDemo(unittest.TestCase):
 
     def on_markers(self, msg):
         self.assertTrue(all(m.header.frame_id == 'base_link' for m in msg.markers))
+        self.assertEqual({m.ns for m in msg.markers}, {'Scene', 'Capsules'})
         self.markers = len(msg.markers)

@@ -1,32 +1,7 @@
 <?xml version="1.0"?>
 <!-- SPDX-License-Identifier: MIT -->
-<!-- DH frames of the simulated flange. No meshes, mass, inertia or driver. -->
+<!-- Mock interfaces appended to the MoveIt Panda description at launch. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="neo_panda">
-  <link name="base_link"/>
-  <xacro:macro name="axis" params="i parent a d alpha lower upper speed">
-    <link name="rotor_${i}"/>
-    <joint name="joint_${i}" type="revolute">
-      <parent link="${parent}"/>
-      <child link="rotor_${i}"/>
-      <axis xyz="0 0 1"/>
-      <limit lower="${lower}" upper="${upper}" velocity="${speed}" effort="0"/>
-    </joint>
-    <link name="link_${i}"/>
-    <joint name="dh_${i}" type="fixed">
-      <parent link="rotor_${i}"/>
-      <child link="link_${i}"/>
-      <origin xyz="${a} 0 ${d}" rpy="${alpha} 0 0"/>
-    </joint>
-  </xacro:macro>
-
-  <xacro:axis i="1" parent="base_link" a="0" d="0.333" alpha="${-pi/2}" lower="-2.8973" upper="2.8973" speed="2.175"/>
-  <xacro:axis i="2" parent="link_1" a="0" d="0" alpha="${pi/2}" lower="-1.7628" upper="1.7628" speed="2.175"/>
-  <xacro:axis i="3" parent="link_2" a="0.0825" d="0.316" alpha="${pi/2}" lower="-2.8973" upper="2.8973" speed="2.175"/>
-  <xacro:axis i="4" parent="link_3" a="-0.0825" d="0" alpha="${-pi/2}" lower="-3.0718" upper="-0.0698" speed="2.175"/>
-  <xacro:axis i="5" parent="link_4" a="0" d="0.384" alpha="${pi/2}" lower="-2.8973" upper="2.8973" speed="2.61"/>
-  <xacro:axis i="6" parent="link_5" a="0.088" d="0" alpha="${pi/2}" lower="-0.0175" upper="3.7525" speed="2.61"/>
-  <xacro:axis i="7" parent="link_6" a="0" d="0.107" alpha="0" lower="-2.8973" upper="2.8973" speed="2.61"/>
-
   <xacro:macro name="velocity_axis" params="i initial_deg">
     <joint name="joint_${i}">
       <command_interface name="velocity"/>

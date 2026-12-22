@@ -1,100 +1,21 @@
-# NEO Controller
+# NEO Controller Experiment
 
 [![Build and test](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml)
-[Interactive planner](https://julienpassama.com/en/planning.html) · [Releases](https://github.com/julien-labs-dev/neo-controller-experiment/releases) · [Report an issue](https://github.com/julien-labs-dev/neo-controller-experiment/issues)
+[Interactive planner](https://julienpassama.com/en/planning.html) · [Control law](docs/control.md) · [ROS 2 interfaces](docs/ros2.md) · [Releases](https://github.com/julien-labs-dev/neo-controller-experiment/releases)
 
-**Reactive motion control for 6–9 axis robot arms in C++17 and ROS 2.**
+A moving obstacle crosses a robot arm’s path halfway through a reach. Can the
+arm still reach the target without hitting it? This C++17 implementation of
+[Haviland and Corke’s NEO controller](https://doi.org/10.1109/LRA.2021.3056060)
+solves a quadratic program at each step. It balances 6D tracking and
+manipulability while limiting the approach speed near obstacles and joint limits.
 
-What happens when a moving obstacle crosses a robot's path halfway through a reach?
-At each control step, NEO chooses joint velocities that track a 6D flange pose,
-favour dexterous configurations and limit how fast the arm can approach nearby
-objects. When those objectives conflict, the controller can give up some tracking
-accuracy to make room for the obstacle.
-
-This library grew out of Julien Passama's [interactive 6D planner](https://julienpassama.com/en/planning.html).
-The control law follows [Jesse Haviland and Peter Corke's NEO paper](https://arxiv.org/abs/2010.08686).
-The C++ core depends only on Eigen. An optional ROS 2 Jazzy package connects it
-to a velocity controller through DDS.
-
-> [!NOTE]
-> **AI disclosure** — This project was developed with the assistance of OpenAI Codex,
-> including the C++ port, ROS 2 integration, tests, CI/CD and documentation.
-> Review the implementation and validate it independently before adapting it.
-> See [credits and sources](CREDITS.md) for attribution and provenance.
-
-[Control law](docs/control.md) · [ROS 2 demos](docs/ros2.md) · [Validation](docs/validation.md) · [Development and releases](CONTRIBUTING.md)
-
-## A moving obstacle, two runs
-
-The same simulated Panda reaches for the same goal twice. Only one run supplies
-the controller with the two sphere observations. Both runs keep the joint,
-self-collision and floor constraints.
-
-![Panda moving towards the crosshair. NEO bends the path around the moving sphere while the comparison arm overlaps it.](docs/reach.gif)
-
-The animation replays the first two simulated seconds, slowing down the
-closest approach. The crosshair marks the flange goal. The sphere turns red
-when the models overlap. [View the clearance plot](docs/clearance.png).
-
-Across 500 samples at 100 Hz, the smallest gap to an external sphere was **48.9 mm**
-with observations and **−17.1 mm** without them. An obstacle constraint was active
-on 46 ticks. A negative gap means that the collision shapes overlap. These are
-[reproducible simulation results](docs/validation.md) for one scene.
-
-## Reproduce the experiment
-
-Use CMake 3.22+ and Eigen 3.4+. Run the following from the repository root on Ubuntu 24.04.
-
-```bash
-sudo apt install build-essential cmake ninja-build libeigen3-dev python3
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=OFF
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
-./build/examples/neo_demo --robot panda --compare --csv build/panda.csv
-python3 tools/check_trace.py build/panda.csv
-```
-
-Try `--robot ur5e`, `--robot iiwa14` or `--robot axis09` for the other arms.
-The demo advances a fixed simulation clock. It prints position and orientation
-error, sampled clearance, optimality residuals and measured step times.
-The Python check uses the standard library and expects the default Panda comparison.
-Add `--geometry` to export the collision shapes and [rebuild the animation](docs/validation.md#rebuild-the-figures).
-
-## Use the library
-
-A step consumes the measured joint angles, a goal, a time horizon and an
-optional scene of up to eight moving spheres. It returns a command in rad/s
-and the solver diagnostics. The caller owns the state and the integration loop.
-
-```cpp
-#include <neo/controller.hpp>
-#include <iostream>
-
-int main() {
-  const neo::Controller controller(neo::make_model("panda"));
-  const auto q = controller.model().home();
-  auto goal = controller.model().evaluate(q).tool;
-  goal.position.y() += 0.05;  // 5 cm in the base frame
-
-  const auto step = controller.step(q, goal, 0.01);
-  if (!step) {
-    std::cerr << neo::to_string(step.status) << '\n';
-    return 1;
-  }
-  std::cout << step.velocity.transpose() << '\n';
-}
-```
-
-Install with `cmake --install build --prefix "$PWD/build/prefix"`.
-The [standalone consumer](examples/consumer) uses
-`find_package(neo_controller CONFIG REQUIRED)` and links to `neo::core`.
-The public API is in [controller.hpp](include/neo/controller.hpp) and
-[model.hpp](include/neo/model.hpp).
+| Franka Panda | Universal Robots UR5e | KUKA LBR iiwa 14 |
+| :---: | :---: | :---: |
+| ![Panda in RViz](docs/panda.png) | ![UR5e in RViz](docs/ur5e.png) | ![iiwa 14 in RViz](docs/iiwa14.png) |
 
 ## Run with ROS 2 Jazzy
 
-The ROS package targets a sourced **ROS 2 Jazzy** environment on Ubuntu 24.04
-(native or WSL 2). From a colcon workspace:
+Start in a colcon workspace with Jazzy sourced on Ubuntu 24.04 (native or WSL 2).
 
 ```bash
 git clone https://github.com/julien-labs-dev/neo-controller-experiment.git src/neo_controller
@@ -105,48 +26,43 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_DOMAIN_ID=76
 ros2 run neo_controller view mock
 ```
 
-Close RViz to stop the mock stack. Run `ros2 run neo_controller view demo --model iiwa14`
-for another arm. See the [package guide](docs/ros2.md#build-the-package) for dependencies.
-
-For headless use, choose one of the two launch files.
+NEO sends joint velocities through `ros2_control` to a simulated Panda.
+Close RViz to stop the run. To try the joint integrator, launch one arm at a time.
 
 ```bash
-# Lightweight joint integrator, all four arm presets
-ros2 launch neo_controller demo.launch.py model:=axis09
-
-# Separate run with a Panda, controller_manager and simulated hardware
-ros2 launch neo_controller mock.launch.py
+ros2 run neo_controller view demo --model panda
+ros2 run neo_controller view demo --model ur5e
+ros2 run neo_controller view demo --model iiwa14
 ```
 
-The second launch sends real ROS messages to a
-`velocity_controllers/JointGroupVelocityController` backed by
-`mock_components/GenericSystem`. The package publishes RViz markers, measured
-tracking errors and solver health. The [ROS 2 guide](docs/ros2.md) includes
-topic names, units, timing rules and failure cases.
+Orange spheres are obstacles. The green arrow marks the target x-axis.
+Enable **NEO → Namespaces → Capsules** to see the shapes used for distance
+checks. See the [headless launches and TF conventions](docs/ros2.md) for details.
 
-## What is tested
+## Reproduce the experiment
 
-- 32 states replayed from the JavaScript simulator, including 19 with active constraints.
-- 800 independent QP checks, finite-difference Jacobian tests and four closed-loop reaches.
-- Invalid inputs, joint limits, moving obstacles, self-contact and sampled collisions between ticks.
-- Three ROS launch tests covering bad or missing DDS data, recovery and both feedback loops.
+In the same Panda scene, the closest sampled gap was **48.9 mm** with obstacle
+feedback and **−17.1 mm** without it. A negative gap means the collision shapes
+overlapped. [Compare the two runs](docs/reach.gif) · [Clearance plot](docs/clearance.png)
 
-[GitHub Actions](.github/workflows/ci.yml) builds on Ubuntu 24.04, runs
-sanitizers and the Jazzy integration tests, and prepares a **draft** release for a
-matching version tag. [Build the API reference and release assets locally](CONTRIBUTING.md).
+Run the comparison from the repository root with Eigen 3.4+, CMake 3.22+ and Ninja.
 
-## Scope
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=OFF
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+./build/examples/neo_demo --robot panda --compare --geometry --csv build/panda.csv
+python3 tools/check_trace.py build/panda.csv
+```
 
-This is a kinematic simulation and research project. Capsule geometry, sampled
-clearances and linear obstacle prediction have limits. A local controller can
-stall, and a zero velocity request cannot stop an approaching object. The project
-does not model braking, torque, payload or communication loss at a physical drive.
-Use the isolated demos for evaluation. See [assumptions and limits](docs/control.md#limits).
+The [test suite](docs/validation.md) checks the solver, 32 reference states
+from the browser simulator and the closed loop. The [ROS tests](docs/ros2.md#run-the-integration-tests)
+check invalid feedback and compare each robot’s TF pose with its target.
+[Minimal C++ example](examples/consumer/main.cpp) · [Build and CI](CONTRIBUTING.md)
 
-## Credits and citation
+**Simulation only.** Collision checks use capsules and exclude the Panda
+fingers. This project provides no hardware safety or hard real-time guarantees. [Model limits](docs/control.md#limits)
 
-See [credits and sources](CREDITS.md) for the papers, simulator code, robot
-data and dependencies. Use [CITATION.cff](CITATION.cff) for this software and
-cite [Haviland and Corke](https://doi.org/10.1109/LRA.2021.3056060) for the NEO algorithm.
-
-[MIT license](LICENSE) · Julien Passama
+Developed by [Julien Passama](https://julienpassama.com/en/) with assistance
+from **OpenAI Codex** for implementation, tests, CI and documentation.
+[Credits and model sources](CREDITS.md) · [Citation](CITATION.cff) · [MIT license](LICENSE)

@@ -74,7 +74,7 @@ unsuitable as calibration or safety data for a physical arm.
 
 ## ROS descriptions
 
-The [description adapter](ros/neo_description.py) reads the following ROS
+The [description adapter](https://github.com/julien-labs-dev/neo-controller-experiment/blob/main/ros/neo_description.py) reads the following ROS
 packages at launch. Their meshes and URDFs are not bundled with this release.
 
 | Model | Jazzy package tested | Upstream license information |

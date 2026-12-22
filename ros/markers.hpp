@@ -9,8 +9,8 @@ using Markers = visualization_msgs::msg::MarkerArray;
 using Marker = visualization_msgs::msg::Marker;
 
 inline auto obstacle_color(std::size_t i) {
-  constexpr float palette[][3] = {{1, .32f, .08f}, {.16f, .77f, 1},
-                                  {1, .34f, .69f}, {1, .76f, .1f}};
+  constexpr float palette[][3] = {
+      {.69f, .43f, 1}, {.16f, .77f, 1}, {1, .34f, .69f}, {1, .76f, .1f}};
   const auto &rgb = palette[i % 4];
   std_msgs::msg::ColorRGBA color;
   color.r = rgb[0];
@@ -33,7 +33,8 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
                             const neo::Joints &q, const neo::Scene &scene,
                             const neo::Pose &target) {
   Markers output;
-  auto add = [&](int type, const neo::Vec3 &p, double diameter, bool scene_item = false) -> Marker & {
+  auto add = [&](int type, const neo::Vec3 &p, double diameter,
+                 bool scene_item = false) -> Marker & {
     const auto id = static_cast<int>(output.markers.size());
     auto &m = output.markers.emplace_back();
     m.header = header;
@@ -61,9 +62,9 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
       // RViz cylinders point along local Z. Roll is immaterial for a circular section.
       const double radius = std::hypot(link.x(), link.y());
       const double yaw = radius > 0 ? std::atan2(link.y(), link.x()) : 0;
-      body.pose.orientation = quaternion(
-          Eigen::AngleAxisd(yaw, neo::Vec3::UnitZ()) *
-          Eigen::AngleAxisd(std::atan2(radius, link.z()), neo::Vec3::UnitY()));
+      body.pose.orientation =
+          quaternion(Eigen::AngleAxisd(yaw, neo::Vec3::UnitZ()) *
+                     Eigen::AngleAxisd(std::atan2(radius, link.z()), neo::Vec3::UnitY()));
       body.scale.z = link.norm();
     }
     add(Marker::SPHERE, a, diameter);

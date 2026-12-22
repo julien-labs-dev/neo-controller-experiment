@@ -11,7 +11,7 @@ namespace example {
 inline constexpr double period = 0.01;
 inline constexpr double degree = 3.14159265358979323846 / 180.0;
 
-// Same starting posture, target and spherical obstacles as the portfolio planner.
+// The fixed reference matches the portfolio planner. The moving demo shares its start.
 struct Scenario {
   neo::Joints start;
   neo::Pose target;
@@ -50,11 +50,11 @@ struct Scenario {
     // Four staggered orbits near the home flange, in units of arm scale.
     const auto centers = [](double time) {
       const double u = 360 * degree * time / cycle;
-      return std::array<neo::Vec3, 4>{{
-          {.03 + .045 * std::cos(2 * u), .105 * std::sin(2 * u), -.04 + .035 * std::sin(2 * u)},
-          {-.11, .27 + .05 * std::sin(2 * u - 1), -.155 * std::cos(2 * u - 1)},
-          {-.11 + .04 * std::sin(2 * u + .5), -.28, -.165 * std::cos(2 * u + .5)},
-          {.09 + .04 * std::cos(u), .23 * std::sin(u), -.20}}};
+      return std::array<neo::Vec3, 4>{
+          {{.03 + .045 * std::cos(2 * u), .105 * std::sin(2 * u), -.04 + .035 * std::sin(2 * u)},
+           {-.11, .27 + .05 * std::sin(2 * u - 1), -.155 * std::cos(2 * u - 1)},
+           {-.11 + .04 * std::sin(2 * u + .5), -.28, -.165 * std::cos(2 * u + .5)},
+           {.09 + .04 * std::cos(u), .23 * std::sin(u), -.20}}};
     };
     constexpr double radii[] = {.064, .054, .054, .055};
     const auto p = centers(t), next = centers(t + dt);

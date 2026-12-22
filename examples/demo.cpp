@@ -156,8 +156,7 @@ void run(const Options &options) {
         out << ',' << distance;
     }
     if (options.geometry)
-      geometry_row(out, model, goal.position, scene, q,
-                   options.compare ? &reference : nullptr);
+      geometry_row(out, model, goal.position, scene, q, options.compare ? &reference : nullptr);
     if (options.compare) {
       // Only the offline comparison solver is blind to the external spheres.
       const auto reference_step = controller.step(reference, goal, dt);

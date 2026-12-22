@@ -3,6 +3,7 @@
 #include "scenario.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -151,7 +152,7 @@ void moving_rollout(const char *id) {
   const example::Scenario demo(model, true);
   auto q = demo.start, baseline = q;
   std::array<int, 4> hits{};
-  double blind_gap = 1, excursion = 0;
+  double blind_gap = 1, low_y = std::numeric_limits<double>::infinity(), high_y = -low_y;
   for (int tick = 0; tick < 2000; ++tick) {
     const double t = tick * period;
     const auto scene = demo.at(t), next = demo.at(t + period);
@@ -172,12 +173,17 @@ void moving_rollout(const char *id) {
         ++hits.at(row.other);
     }
     blind_gap = std::min(blind_gap, model.sphere_clearance(baseline, scene));
-    if (t > example::Scenario::cycle)
-      excursion = std::max(excursion, (model.evaluate(q).tool.position - demo.target.position).norm());
+    // A frozen arm can be far from the goal. Measure the actual sweep on the second lap.
+    if (t >= example::Scenario::cycle) {
+      const double y = model.evaluate(q).tool.position.y();
+      low_y = std::min(low_y, y);
+      high_y = std::max(high_y, y);
+    }
     q += period * step.velocity;
     baseline += period * blind.velocity;
   }
-  CHECK(blind_gap < 0 && excursion > .25);
+  CHECK(blind_gap < 0);
+  CHECK(high_y - low_y > .30);
   CHECK(std::count_if(hits.begin(), hits.end(), [](int n) { return n > 10; }) >= 3);
 }
 

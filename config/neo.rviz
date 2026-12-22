@@ -57,13 +57,13 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 1.93
+      Distance: 1.84
       Focal Point:
-        X: 0.05
+        X: 0.12
         Y: 0
         Z: 0.45
-      Pitch: 0.38
-      Yaw: 1.24
+      Pitch: 0.62
+      Yaw: 0.84
       Target Frame: base_link
 Window Geometry:
   Width: 1220

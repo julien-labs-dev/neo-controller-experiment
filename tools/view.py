@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Start a simulated reach once RViz is ready. Linux and WSLg only."""
+"""Start simulated tracking once RViz is ready. Linux and WSLg only."""
 
 import argparse
 import os
@@ -48,7 +48,7 @@ def main():
         node = rclpy.create_node('neo_view_startup')
         try:
             deadline = time.monotonic() + 40
-            pending = {topic, f'/neo_{args.stack}/robot_description'}
+            pending = {topic, f'/neo_{args.stack}/robot_description', f'/neo_{args.stack}/paths'}
             while pending:
                 pending = {t for t in pending if not any(
                     info.node_name in ('rviz', 'rviz2')

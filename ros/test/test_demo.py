@@ -97,10 +97,21 @@ class TestDemo(unittest.TestCase):
             self.assertGreater(self.active, 5)
             self.assertLess(min(self.errors), 0.1)
             self.assertEqual(len(self.paths), 5)
+            self.assertEqual(len({(p.ns, p.id) for p in self.paths}), 5)
+            self.assertEqual([p.ns for p in self.paths].count('Target'), 1)
             for path in self.paths:
                 self.assertEqual(path.type, path.LINE_STRIP)
                 self.assertGreater(len(path.points), 100)
                 self.assertEqual(path.header.frame_id, 'base_link')
+                first, last = path.points[0], path.points[-1]
+                self.assertLess(math.dist((first.x, first.y, first.z),
+                                          (last.x, last.y, last.z)), 1e-8)
+                for axis in 'xyz':
+                    values = [getattr(p, axis) for p in path.points]
+                    if max(values) - min(values) > 0.15:
+                        break
+                else:
+                    self.fail(f'No visible motion on {path.ns} {path.id}')
         else:
             self.assertLess(self.errors[-1], 0.002)
             self.assertLess(self.orientation_errors[-1], 0.01)

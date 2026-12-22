@@ -4,8 +4,6 @@
 /out/
 /dist/
 /.cache/
-.pixi/
-pixi.lock
 /trace.csv
 /panda.csv
 /.vscode/

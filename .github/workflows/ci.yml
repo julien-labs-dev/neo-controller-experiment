@@ -78,23 +78,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  windows:
-    name: Core / MSVC
-    runs-on: windows-2022
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install pinned Eigen headers
-        run: ./tools/install_eigen.ps1 -Prefix "$env:RUNNER_TEMP/eigen"
-      - name: Configure
-        run: cmake -S . -B build "-DCMAKE_PREFIX_PATH=$env:RUNNER_TEMP/eigen" -DNEO_WITH_ROS2=OFF -DNEO_WARNINGS_AS_ERRORS=ON
-      - name: Build
-        run: cmake --build build --config Release --parallel 2
-      - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
-
   ros:
     name: ROS 2 Jazzy / ros2_control
     runs-on: ubuntu-24.04
@@ -130,7 +113,7 @@ jobs:
 
   release:
     name: Prepare draft release
-    needs: [core, windows, ros]
+    needs: [core, ros]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 5

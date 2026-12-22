@@ -10,7 +10,7 @@
 | [`tests`](tests) | Standalone numerical checks and recorded simulator samples |
 | [`ros`](ros), [`msg`](msg) | ROS node, input checks, scenario publisher, visualization, generated messages and launch tests |
 | [`launch`](launch), [`config`](config), [`urdf`](urdf) | Demo and mock launches, controller parameters, RViz settings and simulated Panda |
-| [`tools`](tools) | Reference export, trace validation, plotting, Windows setup and release packaging |
+| [`tools`](tools) | Reference export, trace validation, plotting, RViz startup and release packaging |
 
 Keep the core independent of ROS. A new constraint should have a physical
 interpretation, units, a binding case and a rejection case. When changing a
@@ -55,7 +55,7 @@ fresh build directory when changing compiler, generator or Eigen major version.
 
 Run the [ROS tests](docs/ros2.md#run-the-integration-tests) when changing
 the control loop or a ROS interface. Keep demonstrations out of the test
-domain. See the [Windows guide](docs/windows.md) for native MSVC and RoboStack.
+domain.
 
 ## Style and API reference
 
@@ -77,7 +77,7 @@ reference data, trace format and plot generation.
 
 The [workflow](.github/workflows/ci.yml) runs for pull requests, pushes to
 `main`, version tags and manual dispatches. The Linux matrix uses GCC in
-Release and Clang with sanitizers in Debug. The Windows job uses MSVC.
+Release and Clang with sanitizers in Debug.
 The ROS job resolves dependencies from `package.xml` and exercises the
 installed launch files on Ubuntu 24.04 with ROS 2 Jazzy.
 
@@ -105,11 +105,11 @@ python3 tools/release.py --tag v0.1.0 --demo build/examples/neo_demo --out dist
 The [packager](tools/release.py) exports `HEAD`, builds the API reference
 from tracked headers and Markdown in an isolated directory and verifies a fresh Panda
 trace. The archive with the `-docs` suffix contains the same tree with
-`build/api/index.html` added. The other files are `panda.csv` with geometry and
+`build/api/index.html` added. The other files are `panda.csv` with geometry, the interactive `replay.html` and
 `SHA256SUMS`. No binary, ROS installation or system runtime is distributed.
 
 For a hosted release, push a matching annotated tag such as `v0.1.0` to
 the intended repository after review. The workflow verifies the checksums
-again and attaches the four files to a **draft** GitHub Release. Review the
+again and attaches the five files to a **draft** GitHub Release. Review the
 generated notes and assets before making the release public. No package is
 published to a registry.

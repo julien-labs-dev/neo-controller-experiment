@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Panda with a ros2_control velocity controller and simulated joint interfaces."""
 
-import os
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
@@ -18,7 +17,7 @@ def generate_launch_description():
     xml = xacro.process_file(str(share / 'urdf' / 'panda.urdf.xacro')).toxml()
     config = str(share / 'config' / 'controllers.yaml')
     namespace = 'neo_mock'
-    period_ms = 20 if os.name == 'nt' else 10
+    period_ms = 10
     states = [('joint_states', 'joint_state_broadcaster/joint_states')]
 
     def spawner(controller):

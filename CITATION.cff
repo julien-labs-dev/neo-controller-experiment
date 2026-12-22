@@ -3,6 +3,8 @@ message: "Cite this software for the implementation and Haviland and Corke for t
 type: software
 title: "NEO Controller for C++ and ROS 2"
 version: "0.1.0"
+repository-code: "https://github.com/julien-labs-dev/neo-controller-experiment"
+url: "https://julienpassama.com/en/planning.html"
 license: MIT
 authors:
   - family-names: Passama

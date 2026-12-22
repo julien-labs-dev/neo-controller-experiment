@@ -41,8 +41,8 @@ length in metres and $t$ is time in seconds. Runs advance by 10 ms per tick.
 
 ![Gap to the nearest sphere over the first second, with and without sphere input.](clearance.png)
 
-These values come from the release build with GCC 16.2 and Eigen 3.4 on
-Windows x64. The final pose is measured **after** 500 integration steps.
+These values come from the release build with GCC 13 and Eigen 3.4 on
+Ubuntu 24.04 x86-64. The final pose is measured **after** 500 integration steps.
 Results are rounded and solver timings are deliberately excluded.
 
 | Preset | Position error (mm) | Angle error (rad) | Min. sphere gap (mm) | Min. overall gap (mm) | Ticks with active sphere rows |

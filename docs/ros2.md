@@ -1,6 +1,6 @@
 # ROS 2 Jazzy lab
 
-[Overview](../README.md) · [Control law](control.md) · [Windows setup](windows.md) · [Validation](validation.md)
+[Overview](../README.md) · [Control law](control.md) · [Ubuntu on WSL 2](wsl.md) · [Validation](validation.md)
 
 Use an isolated ROS domain for these simulations. Both launchers provide a
 complete feedback loop. Only the mock stack needs `ros2_control`. Neither
@@ -109,6 +109,12 @@ or communication delay.
 
 ## View the scene
 
+With the workspace sourced, run `python3 tools/view.py mock` from the checkout.
+The viewer waits for RViz to subscribe before it starts the motion. Close RViz
+to stop the simulation. Use `python3 tools/view.py demo --model iiwa14` to try
+the lightweight loop. Both commands require `ros-jazzy-rviz2` and
+`ros-jazzy-rviz-default-plugins`.
+
 With `ros-jazzy-rviz2` installed, open the [RViz preset](../config/neo.rviz)
 before the launch to see the full manoeuvre. Choose the command for the running
 namespace.
@@ -156,7 +162,7 @@ does not transform frames or synchronize different clocks.
 | `model` | `panda` | One of the four presets. The mock stack uses the Panda |
 | `joint_names` | `joint_1` … `joint_N` | Non-empty, unique names in DH and command order |
 | `base_frame` | `base_link` | Exact frame for goals and scenes, no leading slash |
-| `period_ms` | 10 | Wall timer and prediction horizon, 2–100 ms. Both launchers use 20 ms on Windows |
+| `period_ms` | 10 | Wall timer and prediction horizon, 2–100 ms |
 | `timeout_ms` | 100 | Maximum age for each input, at least two periods and at most 1000 ms |
 | `manipulability_gain` | 1.0 | Nonnegative secondary objective gain on `neo_node` |
 | `simulate_feedback` | `true` | Only on `neo_scenario`. Disabled by the mock launcher |

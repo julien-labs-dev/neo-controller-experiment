@@ -96,8 +96,7 @@ licenses. The build obtains dependencies separately.
 - [CMake](https://cmake.org/), [colcon](https://colcon.readthedocs.io/),
   [Doxygen](https://www.doxygen.nl/), [GitHub Actions](https://docs.github.com/actions)
   and [setup-ros](https://github.com/ros-tooling/setup-ros) support builds,
-  documentation and delivery. The optional Windows environment uses
-  [RoboStack](https://robostack.github.io/) and [Pixi](https://pixi.sh/).
+  documentation and delivery. [RViz](https://github.com/ros2/rviz) renders the live scene.
 - The optional figures use [Matplotlib](https://matplotlib.org/),
   [NumPy](https://numpy.org/), [Pillow](https://python-pillow.org/) and
   [DejaVu Sans](https://dejavu-fonts.github.io/). The GitHub release assets

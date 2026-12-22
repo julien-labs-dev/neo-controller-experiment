@@ -1,5 +1,8 @@
 # NEO Controller
 
+[![Build and test](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/julien-labs-dev/neo-controller-experiment/actions/workflows/ci.yml)
+[Interactive planner](https://julienpassama.com/en/planning.html) · [Releases](https://github.com/julien-labs-dev/neo-controller-experiment/releases) · [Report an issue](https://github.com/julien-labs-dev/neo-controller-experiment/issues)
+
 **Reactive motion control for 6–9 axis robot arms in C++17 and ROS 2.**
 
 What happens when a moving obstacle crosses a robot's path halfway through a reach?
@@ -19,7 +22,7 @@ to a velocity controller through DDS.
 > Review the implementation and validate it independently before adapting it.
 > See [credits and sources](CREDITS.md) for attribution and provenance.
 
-[Control law](docs/control.md) · [ROS 2 demos](docs/ros2.md) · [Validation](docs/validation.md) · [Windows](docs/windows.md) · [Development and releases](CONTRIBUTING.md)
+[Control law](docs/control.md) · [ROS 2 demos](docs/ros2.md) · [Validation](docs/validation.md) · [WSL 2](docs/wsl.md) · [Development and releases](CONTRIBUTING.md)
 
 ## A moving obstacle, two runs
 
@@ -59,7 +62,7 @@ Add `--geometry` to export the collision shapes and [rebuild the animation](docs
 
 ### Interactive replay
 
-Use Python 3.10+ and the built demo to generate a single offline HTML file.
+Download [replay.html](https://github.com/julien-labs-dev/neo-controller-experiment/releases/download/v0.1.0/replay.html) or use Python 3.10+ and the built demo to generate it.
 Open `build/replay.html` in a browser to orbit the arm, zoom, switch models,
 inspect each joint velocity, or jump to the minimum baseline gap with **Closest pass**.
 The viewer replays C++ results. It has no connection to ROS or physical equipment.
@@ -101,7 +104,10 @@ The public API is in [controller.hpp](include/neo/controller.hpp) and
 
 ## Run with ROS 2 Jazzy
 
-After [building the workspace](docs/ros2.md#build-the-package), choose one of the two launch files.
+Clone the repository with `git clone https://github.com/julien-labs-dev/neo-controller-experiment.git`.
+After [building the workspace](docs/ros2.md#build-the-package), run
+`python3 tools/view.py mock` from the repository root for a live RViz view.
+For headless use, choose one of the two launch files.
 
 ```bash
 # Lightweight joint integrator, all four arm presets
@@ -124,7 +130,7 @@ topic names, units, timing rules and failure cases.
 - Invalid inputs, joint limits, moving obstacles, self-contact and sampled collisions between ticks.
 - Three ROS launch tests covering bad or missing DDS data, recovery and both feedback loops.
 
-[GitHub Actions](.github/workflows/ci.yml) builds on Linux and Windows, runs
+[GitHub Actions](.github/workflows/ci.yml) builds on Ubuntu 24.04, runs
 sanitizers and the Jazzy integration tests, and prepares a **draft** release for a
 matching version tag. [Build the API reference and release assets locally](CONTRIBUTING.md).
 

@@ -81,7 +81,13 @@ jobs:
     name: ROS 2 Jazzy / ros2_control
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    container:
+      image: ros:jazzy-ros-base-noble@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb
+    defaults:
+      run:
+        shell: bash
     env:
+      DEBIAN_FRONTEND: noninteractive
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
       ROS_DOMAIN_ID: '76'
       CMAKE_BUILD_PARALLEL_LEVEL: '2'
@@ -90,18 +96,16 @@ jobs:
         with:
           path: src/neo_controller
           persist-credentials: false
-      - uses: ros-tooling/setup-ros@2d60e14bc521d89ecbf9b5a9703159fdae7b993e # 0.7.22
-        with:
-          required-ros-distributions: jazzy
       - name: Install declared dependencies
         run: |
           source /opt/ros/jazzy/setup.bash
+          apt-get update -o Acquire::Retries=3
           rosdep update --rosdistro jazzy
-          rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
+          rosdep install --from-paths src --ignore-src --rosdistro jazzy --as-root apt:false -y
       - name: Build and run the installed demos
         run: |
           source /opt/ros/jazzy/setup.bash
-          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=ON
+          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=ON -DNEO_WARNINGS_AS_ERRORS=ON
           source install/setup.bash
           colcon test --event-handlers console_direct+ --return-code-on-test-failure
       - name: Test report

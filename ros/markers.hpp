@@ -37,8 +37,12 @@ inline Markers make_markers(const std_msgs::msg::Header &header, const neo::Mode
     const neo::Vec3 link = b - a;
     if (link.norm() > 1e-8) {
       auto &body = add(Marker::CYLINDER, (a + b) * .5, diameter);
-      body.pose.orientation =
-          quaternion(Eigen::Quaterniond::FromTwoVectors(neo::Vec3::UnitZ(), link));
+      // RViz cylinders point along local Z. Roll is immaterial for a circular section.
+      const double radius = std::hypot(link.x(), link.y());
+      const double yaw = radius > 0 ? std::atan2(link.y(), link.x()) : 0;
+      body.pose.orientation = quaternion(
+          Eigen::AngleAxisd(yaw, neo::Vec3::UnitZ()) *
+          Eigen::AngleAxisd(std::atan2(radius, link.z()), neo::Vec3::UnitY()));
       body.scale.z = link.norm();
     }
     add(Marker::SPHERE, a, diameter);

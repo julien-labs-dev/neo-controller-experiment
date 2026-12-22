@@ -57,7 +57,6 @@ jobs:
       - name: Install, consume and package
         if: matrix.mode == 'Release'
         run: |
-          python3 tools/replay.py --demo build/examples/neo_demo --output build/replay.html
           cmake --install build --prefix "$PWD/build/prefix"
           test -s build/prefix/share/neo_controller/CREDITS.md
           test -s build/prefix/share/neo_controller/CITATION.cff

@@ -25,6 +25,7 @@ foreach(node neo_node neo_scenario)
     geometry_msgs sensor_msgs std_msgs diagnostic_msgs visualization_msgs)
 endforeach()
 install(TARGETS neo_node neo_scenario RUNTIME DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS tools/view.py DESTINATION lib/${PROJECT_NAME} RENAME view)
 install(DIRECTORY launch config urdf DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)

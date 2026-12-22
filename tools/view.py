@@ -11,6 +11,7 @@ import time
 
 from ament_index_python.packages import get_package_share_directory, get_package_prefix
 import rclpy
+import rclpy.signals
 
 
 def main():
@@ -37,11 +38,11 @@ def main():
     processes = []
     try:
         processes.append(subprocess.Popen(viewer, start_new_session=True))
-        rclpy.init(args=[])
+        rclpy.init(args=[], signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)
         node = rclpy.create_node('neo_view_startup')
         try:
             deadline = time.monotonic() + 40
-            while not any(info.node_name == 'rviz2'
+            while not any(info.node_name in ('rviz', 'rviz2')
                           for info in node.get_subscriptions_info_by_topic(topic)):
                 if processes[0].poll() is not None:
                     return processes[0].returncode

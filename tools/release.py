@@ -12,7 +12,6 @@ from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 from check_trace import check_trace
-from replay import render
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,10 +64,8 @@ def create(tag: str, demo: Path, output: Path) -> None:
     subprocess.run(['git', 'archive', '--format=tar.gz', f'--prefix={stem}/',
                     '-o', str(source.resolve()), 'HEAD'], cwd=ROOT, check=True)
     add_reference(source, docs, stem)
-    viewer = output / "replay.html"
-    render(demo, viewer)
     with (output / 'SHA256SUMS').open('w', encoding='ascii', newline='\n') as checksums:
-        for file in (source, docs, trace, viewer):
+        for file in (source, docs, trace):
             checksums.write(f'{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}\n')
 
 

@@ -1,6 +1,6 @@
 # ROS 2 Jazzy lab
 
-[Overview](../README.md) · [Control law](control.md) · [Ubuntu on WSL 2](wsl.md) · [Validation](validation.md)
+[Overview](../README.md) · [Control law](control.md) · [Validation](validation.md)
 
 Use an isolated ROS domain for these simulations. Both launchers provide a
 complete feedback loop. Only the mock stack needs `ros2_control`. Neither
@@ -8,26 +8,15 @@ launcher connects to a robot driver.
 
 ## Build the package
 
-On Ubuntu 24.04, start with a [Jazzy installation](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html),
-`ros-dev-tools` and initialized `rosdep`. Run these commands from the repository
-root. The build directory stays outside the checkout.
+Use a sourced ROS 2 Jazzy environment on Ubuntu 24.04 (Linux or WSL 2).
+From a colcon workspace containing this repository in `src/neo_controller`:
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-export NEO_SRC="$PWD"
-mkdir -p "$HOME/neo_ws"
-cd "$HOME/neo_ws"
-rosdep update --rosdistro jazzy
-rosdep install --from-paths "$NEO_SRC" --ignore-src --rosdistro jazzy -y
-colcon build --base-paths "$NEO_SRC" --packages-select neo_controller \
-  --cmake-args -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=ON
+rosdep install --from-paths src/neo_controller --ignore-src -y
+colcon build --packages-select neo_controller --cmake-args -DCMAKE_BUILD_TYPE=Release -DNEO_WITH_ROS2=ON
 source install/setup.bash
 ros2 interface show neo_controller/msg/Scene
 ```
-
-If this is the machine's first use of `rosdep`, initialize it once with
-`sudo rosdep init` before updating. For a conventional workspace, place the
-repository under `src/` and replace `"$NEO_SRC"` with `src` throughout.
 
 In each terminal used below, source the workspace and choose the same unused
 [ROS domain](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Domain-ID.html).
@@ -35,7 +24,7 @@ Localhost discovery reduces accidental discovery on a shared network. The
 examples assume no other publishers in the selected namespaces.
 
 ```bash
-source "$HOME/neo_ws/install/setup.bash"
+source install/setup.bash
 export ROS_DOMAIN_ID=76
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ```
@@ -109,9 +98,9 @@ or communication delay.
 
 ## View the scene
 
-With the workspace sourced, run `python3 tools/view.py mock` from the checkout.
+With the workspace sourced, run `ros2 run neo_controller view mock`.
 The viewer waits for RViz to subscribe before it starts the motion. Close RViz
-to stop the simulation. Use `python3 tools/view.py demo --model iiwa14` to try
+to stop the simulation. Use `ros2 run neo_controller view demo --model iiwa14` to try
 the lightweight loop. Both commands require `ros-jazzy-rviz2` and
 `ros-jazzy-rviz-default-plugins`.
 
@@ -210,12 +199,10 @@ mechanism. The mock demo provides no hardware safety function.
 
 ## Run the integration tests
 
-Stop the demos and use a separate unused domain. Run from the workspace with
-`NEO_SRC` set as in the build step.
+Stop the demos and use a separate unused domain. Run from the workspace root.
 
 ```bash
-cd "$HOME/neo_ws"
-colcon test --base-paths "$NEO_SRC" --packages-select neo_controller \
+colcon test --packages-select neo_controller \
   --event-handlers console_direct+ --return-code-on-test-failure
 colcon test-result --verbose
 ```

@@ -10,7 +10,7 @@
 | [`tests`](tests) | Standalone numerical checks and recorded simulator samples |
 | [`ros`](ros), [`msg`](msg) | ROS node, input checks, scenario publisher, visualization, generated messages and launch tests |
 | [`launch`](launch), [`config`](config), [`urdf`](urdf) | Demo and mock launches, controller parameters, RViz settings and simulated Panda |
-| [`tools`](tools) | Reference export, trace validation, plotting, RViz startup and release packaging |
+| [`tools`](tools) | Reference export, trace validation, RViz startup, plotting and release packaging |
 
 Keep the core independent of ROS. A new constraint should have a physical
 interpretation, units, a binding case and a rejection case. When changing a
@@ -105,11 +105,11 @@ python3 tools/release.py --tag v0.1.0 --demo build/examples/neo_demo --out dist
 The [packager](tools/release.py) exports `HEAD`, builds the API reference
 from tracked headers and Markdown in an isolated directory and verifies a fresh Panda
 trace. The archive with the `-docs` suffix contains the same tree with
-`build/api/index.html` added. The other files are `panda.csv` with geometry, the interactive `replay.html` and
+`build/api/index.html` added. The other files are `panda.csv` with geometry and
 `SHA256SUMS`. No binary, ROS installation or system runtime is distributed.
 
 For a hosted release, push a matching annotated tag such as `v0.1.0` to
 the intended repository after review. The workflow verifies the checksums
-again and attaches the five files to a **draft** GitHub Release. Review the
+again and attaches the four files to a **draft** GitHub Release. Review the
 generated notes and assets before making the release public. No package is
 published to a registry.

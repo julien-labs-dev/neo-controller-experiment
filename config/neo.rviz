@@ -20,7 +20,7 @@ Visualization Manager:
     - Class: rviz_default_plugins/MarkerArray
       Name: NEO geometry
       Enabled: true
-      Marker Topic:
+      Topic:
         Value: /neo_demo/markers
         Depth: 1
         Durability Policy: Volatile

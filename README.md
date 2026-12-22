@@ -22,7 +22,7 @@ to a velocity controller through DDS.
 > Review the implementation and validate it independently before adapting it.
 > See [credits and sources](CREDITS.md) for attribution and provenance.
 
-[Control law](docs/control.md) · [ROS 2 demos](docs/ros2.md) · [Validation](docs/validation.md) · [WSL 2](docs/wsl.md) · [Development and releases](CONTRIBUTING.md)
+[Control law](docs/control.md) · [ROS 2 demos](docs/ros2.md) · [Validation](docs/validation.md) · [Development and releases](CONTRIBUTING.md)
 
 ## A moving obstacle, two runs
 
@@ -60,17 +60,6 @@ error, sampled clearance, optimality residuals and measured step times.
 The Python check uses the standard library and expects the default Panda comparison.
 Add `--geometry` to export the collision shapes and [rebuild the animation](docs/validation.md#rebuild-the-figures).
 
-### Interactive replay
-
-Download [replay.html](https://github.com/julien-labs-dev/neo-controller-experiment/releases/download/v0.1.0/replay.html) or use Python 3.10+ and the built demo to generate it.
-Open `build/replay.html` in a browser to orbit the arm, zoom, switch models,
-inspect each joint velocity, or jump to the minimum baseline gap with **Closest pass**.
-The viewer replays C++ results. It has no connection to ROS or physical equipment.
-
-```bash
-python3 tools/replay.py --demo build/examples/neo_demo --output build/replay.html
-```
-
 ## Use the library
 
 A step consumes the measured joint angles, a goal, a time horizon and an
@@ -104,9 +93,21 @@ The public API is in [controller.hpp](include/neo/controller.hpp) and
 
 ## Run with ROS 2 Jazzy
 
-Clone the repository with `git clone https://github.com/julien-labs-dev/neo-controller-experiment.git`.
-After [building the workspace](docs/ros2.md#build-the-package), run
-`python3 tools/view.py mock` from the repository root for a live RViz view.
+The ROS package targets a sourced **ROS 2 Jazzy** environment on Ubuntu 24.04
+(native or WSL 2). From a colcon workspace:
+
+```bash
+git clone https://github.com/julien-labs-dev/neo-controller-experiment.git src/neo_controller
+rosdep install --from-paths src/neo_controller --ignore-src -y
+colcon build --packages-select neo_controller --cmake-args -DCMAKE_BUILD_TYPE=Release
+source install/setup.bash
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_DOMAIN_ID=76
+ros2 run neo_controller view mock
+```
+
+Close RViz to stop the mock stack. Run `ros2 run neo_controller view demo --model iiwa14`
+for another arm. See the [package guide](docs/ros2.md#build-the-package) for dependencies.
+
 For headless use, choose one of the two launch files.
 
 ```bash

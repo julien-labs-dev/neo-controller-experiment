@@ -216,4 +216,6 @@ colcon test-result --verbose
 
 The [launch tests](../ros/test) inspect the actual messages for both loops.
 They also interrupt streams, send malformed data and confirm recovery.
+Each test writes its ROS logs under `build/neo_controller/ros-tests/<test>/log/`
+in the workspace. This also supports headless runners without a home directory.
 The [validation guide](validation.md) lists the acceptance thresholds.

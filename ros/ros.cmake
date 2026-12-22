@@ -34,7 +34,14 @@ if(BUILD_TESTING)
   add_launch_test(ros/test/test_demo.py TARGET neo_mock_stack TIMEOUT 80)
   set_tests_properties(neo_demo_stack PROPERTIES ENVIRONMENT "NEO_TEST_STACK=demo")
   set_tests_properties(neo_mock_stack PROPERTIES ENVIRONMENT "NEO_TEST_STACK=mock")
-  set_tests_properties(neo_feedback neo_demo_stack neo_mock_stack PROPERTIES RUN_SERIAL TRUE)
+  foreach(test neo_feedback neo_demo_stack neo_mock_stack)
+    # Headless runners may have no HOME. Isolate DDS discovery and ROS logs from user sessions.
+    set(test_home "${CMAKE_CURRENT_BINARY_DIR}/ros-tests/${test}")
+    file(MAKE_DIRECTORY "${test_home}/log")
+    set_tests_properties(${test} PROPERTIES RUN_SERIAL TRUE)
+    set_property(TEST ${test} APPEND PROPERTY ENVIRONMENT
+      "ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST" "ROS_HOME=${test_home}" "ROS_LOG_DIR=${test_home}/log")
+  endforeach()
 endif()
 
 ament_export_dependencies(Eigen3 rosidl_default_runtime)

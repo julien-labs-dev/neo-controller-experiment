@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <stdexcept>
 
 namespace neo::detail {
@@ -93,7 +94,8 @@ double Model::sphere_clearance(const Joints &q, const Scene &scene) const {
   if (scene.empty() || !detail::valid_scene(scene))
     throw std::invalid_argument("Expected at least one valid sphere");
   const auto distances = detail::gaps(*this, evaluate(q), scene);
-  const auto count = scene.size() * joints_.size();
+  // Both dimensions were validated. The first block has at most 8 * 9 entries.
+  const auto count = static_cast<std::ptrdiff_t>(scene.size() * joints_.size());
   return *std::min_element(distances.values.begin(), distances.values.begin() + count);
 }
 } // namespace neo

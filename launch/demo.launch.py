@@ -2,7 +2,7 @@
 """Run the scenario and the controller in an isolated namespace."""
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, TimerAction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -27,9 +27,12 @@ def generate_launch_description():
         DeclareLaunchArgument('model', default_value='panda',
                               choices=['panda', 'ur5e', 'iiwa14', 'axis09']),
         DeclareLaunchArgument('namespace', default_value='neo_demo'),
+        DeclareLaunchArgument('start_delay', default_value='0.0'),
         OpaqueFunction(function=state_publisher),
-        Node(package='neo_controller', executable='neo_node', namespace=namespace,
-             parameters=[{'model': name, 'period_ms': period_ms}], output='screen'),
         Node(package='neo_controller', executable='neo_scenario', namespace=namespace,
              parameters=[{'model': name, 'period_ms': period_ms}], output='screen'),
+        TimerAction(period=LaunchConfiguration('start_delay'), actions=[
+            Node(package='neo_controller', executable='neo_node', namespace=namespace,
+                 parameters=[{'model': name, 'period_ms': period_ms}], output='screen'),
+        ]),
     ])

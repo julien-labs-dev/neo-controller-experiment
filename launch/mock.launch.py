@@ -5,9 +5,10 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import EmitEvent, RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler, TimerAction
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from neo_description import robot_description
@@ -47,8 +48,10 @@ def generate_launch_description():
              parameters=[{'simulate_feedback': False, 'period_ms': period_ms}], output='screen'),
     ]
     return LaunchDescription([
+        DeclareLaunchArgument('start_delay', default_value='0.0'),
         after_activation(feedback, 'Joint state broadcaster', [velocity]),
-        after_activation(velocity, 'Velocity controller', tracking),
+        after_activation(velocity, 'Velocity controller', [
+            TimerAction(period=LaunchConfiguration('start_delay'), actions=tracking)]),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              namespace=namespace, parameters=[{'robot_description': xml}],
              remappings=states, output='screen'),

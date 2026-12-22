@@ -55,14 +55,15 @@ Julien's portfolio in this order.
 after line-ending normalization. `tests/data/simulator.csv` contains 32
 numerical reference states. Neither the browser application nor its graphics
 libraries are required to run the tests. The GIF and clearance plot in this
-repository are generated from the C++ simulation. No manufacturer meshes,
-renderings or physical-robot logs are included.
+repository are generated from the C++ simulation. The three RViz screenshots
+show this simulation with the ROS models credited below. No physical-robot logs
+are used.
 
 ## Robot data
 
 | Preset | Source and adaptation |
 | --- | --- |
-| Franka Emika Panda | Franka Robotics [arm frames](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/common/franka_arm.xacro) and [Panda joint limits](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/panda/joint_limits.yaml). The model ends at the flange. The Xacro describes the simulated DH chain |
+| Franka Emika Panda | Franka Robotics [arm frames](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/common/franka_arm.xacro) and [Panda joint limits](https://github.com/frankarobotics/franka_ros/blob/develop/franka_description/robots/panda/joint_limits.yaml). The control model ends at the flange |
 | Universal Robots UR5e | [DH table](https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/) and [UR5e manual](https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR5e-PDF_online/710-965-00_UR5e_User_Manual_en_Global.pdf#page=15). The elbow range mirrors the portfolio preset |
 | KUKA LBR iiwa 14 R820 | Haydar Karhan and Zafer Bingül, [Machines 13(10), 944, Table 8](https://www.mdpi.com/2075-1702/13/10/944), converted to standard DH. The preset adds a 126 mm terminal offset and uses [joint ratings from the KUKA manual, p. 22](https://res.cloudinary.com/reshape-prod/image/upload/v1706642086/products/documents/dq4j02zplk582s3qcemj.pdf#page=22) |
 | Axis 09 | Original [nine-axis simulation model](https://julienpassama.com/en/sources.html#axis09) from Julien Passama's portfolio |
@@ -70,6 +71,17 @@ renderings or physical-robot logs are included.
 The capsule radii, exclusion rules, collision margins, gains, start and goal
 postures and obstacle trajectories are simulation design choices. They are
 unsuitable as calibration or safety data for a physical arm.
+
+## ROS descriptions
+
+The [description adapter](ros/neo_description.py) reads the following ROS
+packages at launch. Their meshes and URDFs are not bundled with this release.
+
+| Model | Jazzy package tested | Upstream license information |
+| --- | --- | --- |
+| Panda | [moveit_resources_panda_description](https://github.com/moveit/moveit_resources/tree/ros2/panda_description) 3.1.0 | BSD package. The MoveIt README credits Franka and identifies the imported files as Apache-2.0 |
+| UR5e | [ur_description](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/jazzy) 3.6.1 | BSD-3-Clause for the UR5e. See the upstream exceptions for other models |
+| LBR iiwa 14 R820 | [kuka_lbr_iiwa_support](https://index.ros.org/p/kuka_lbr_iiwa_support/) 2.0.2 | Apache-2.0, [KUKA robot descriptions](https://github.com/kroshu/kuka_robot_descriptions) |
 
 ## Libraries and tooling
 
@@ -95,7 +107,7 @@ licenses. The build obtains dependencies separately.
   and [Xacro](https://github.com/ros/xacro) declare BSD licenses.
 - [CMake](https://cmake.org/), [colcon](https://colcon.readthedocs.io/),
   [Doxygen](https://www.doxygen.nl/), [GitHub Actions](https://docs.github.com/actions)
-  and [setup-ros](https://github.com/ros-tooling/setup-ros) support builds,
+  and the [ROS base image](https://github.com/osrf/docker_images/tree/master/ros/jazzy/ubuntu/noble/ros-base) support builds,
   documentation and delivery. [RViz](https://github.com/ros2/rviz) renders the live scene.
 - The optional figures use [Matplotlib](https://matplotlib.org/),
   [NumPy](https://numpy.org/), [Pillow](https://python-pillow.org/) and

@@ -69,7 +69,7 @@ unrelated to the accuracy of a physical robot.
 | [CLI](../tests/CMakeLists.txt) | Four comparison runs, a fractional tick count and missing output for geometry export | Successful rollouts and nonzero exit for bad input |
 | [External consumer](../examples/consumer) | Configure a separate CMake project against an installed prefix | Link `neo::core` and produce the requested direction of motion |
 | [Feedback faults](../ros/test/test_feedback.py) | Publish reordered, missing, duplicated, stale, future or malformed inputs over DDS | Reordered joints give the same command. Fault cases require three consecutive zero commands with the expected status and successful recovery |
-| [Installed demo and mock](../ros/test/test_demo.py) | Observe live commands, feedback, diagnostics and markers from the two installed launch files | At least 11 successful reports, significant motion and convergence below 2 mm and 0.01 rad within the observation window |
+| [Installed demo and mock](../ros/test/test_demo.py) | Observe commands, feedback, diagnostics, markers and TF on Panda, UR5e, iiwa 14 and the Panda mock | At least 11 successful reports, significant motion and convergence below 2 mm and 0.01 rad for both the controller and the independent URDF transform |
 
 Two near-contact tests check the direction of recovery. One brings two
 Panda wrist capsules close together and the other lowers a link towards
@@ -82,7 +82,7 @@ the crossing. Another case reverses the velocity of an approaching obstacle
 without moving its centre. This checks the sign of the environment velocity
 in the damper.
 
-The standalone suite has ten CTest entries. A ROS build adds three launch
+The standalone suite has ten CTest entries. A ROS build adds five launch
 tests. Some versions of `colcon test-result` also count the nested Python
 results. Use `ctest -N` in the package build directory to list distinct entries.
 

@@ -29,7 +29,8 @@ def main():
     rviz = Path(get_package_prefix('rviz2')) / 'lib' / 'rviz2' / 'rviz2'
     viewer = [str(rviz), '-d', str(config)]
     topic = f'/neo_{args.stack}/markers'
-    launch = ['ros2', 'launch', 'neo_controller', args.stack + '.launch.py']
+    # Show the initial joint state while RViz loads meshes, before motion begins.
+    launch = ['ros2', 'launch', 'neo_controller', args.stack + '.launch.py', 'start_delay:=2.0']
     if args.stack == 'demo':
         launch.append('model:=' + args.model)
     else:
@@ -43,12 +44,15 @@ def main():
         node = rclpy.create_node('neo_view_startup')
         try:
             deadline = time.monotonic() + 40
-            while not any(info.node_name in ('rviz', 'rviz2')
-                          for info in node.get_subscriptions_info_by_topic(topic)):
+            pending = {topic, f'/neo_{args.stack}/robot_description'}
+            while pending:
+                pending = {t for t in pending if not any(
+                    info.node_name in ('rviz', 'rviz2')
+                    for info in node.get_subscriptions_info_by_topic(t))}
                 if processes[0].poll() is not None:
                     return processes[0].returncode
-                if time.monotonic() > deadline:
-                    raise SystemExit(f'RViz did not subscribe to {topic}. Check the display and preset.')
+                if pending and time.monotonic() > deadline:
+                    raise SystemExit(f'RViz did not subscribe to {sorted(pending)}. Check the preset.')
                 time.sleep(0.1)
             if node.count_publishers(topic):
                 raise SystemExit(f'{topic} already has a publisher. Stop the previous simulation first.')

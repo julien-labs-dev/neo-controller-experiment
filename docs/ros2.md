@@ -66,7 +66,9 @@ flowchart LR
   V -->|velocity interfaces| M[GenericSystem]
   M -->|position interfaces| B[JointStateBroadcaster]
   B -->|JointState| N
-  N -->|MarkerArray| R[RViz]
+  B -->|JointState| P[robot_state_publisher]
+  P -->|TF and description| R[RViz]
+  N -->|MarkerArray| R
   N -->|DiagnosticArray| D[Observer]
 ```
 
@@ -98,30 +100,32 @@ or communication delay.
 
 ## View the scene
 
-With the workspace sourced, run `ros2 run neo_controller view mock`.
-The viewer waits for RViz to subscribe before it starts the motion. Close RViz
-to stop the simulation. Use `ros2 run neo_controller view demo --model iiwa14` to try
-the lightweight loop. Both commands require `ros-jazzy-rviz2` and
-`ros-jazzy-rviz-default-plugins`.
-
-With `ros-jazzy-rviz2` installed, open the [RViz preset](../config/neo.rviz)
-before the launch to see the full manoeuvre. Choose the command for the running
-namespace.
-
 ```bash
-view="$(ros2 pkg prefix --share neo_controller)/config/neo.rviz"
-# Lightweight demo
-ros2 run rviz2 rviz2 -d "$view"
-# Mock stack, in a separate run
-ros2 run rviz2 rviz2 -d "$view" --ros-args -r /neo_demo/markers:=/neo_mock/markers
+ros2 run neo_controller view mock
+# Or choose one arm for the joint integrator:
+ros2 run neo_controller view demo --model ur5e
+ros2 run neo_controller view demo --model iiwa14
+ros2 run neo_controller view demo --model panda
 ```
 
-For manual setup choose `base_link` as the fixed frame and add a `MarkerArray`
-display on the appropriate `markers` topic. Cyan capsules represent the
-collision model, orange spheres the obstacles and a green arrow the goal's
-positive x-axis. A single arrow cannot show roll about its own axis. Markers
-are emitted on successful reports when a subscriber exists and expire after
-350 ms. The URDF has no visual meshes.
+Run one command at a time. The viewer waits for both RViz subscriptions and
+sets `start_delay:=2.0` to show the initial pose before the reach. Headless
+launches default to zero delay.
+Close RViz to stop the launch. The [preset](../config/neo.rviz) displays the
+installed robot meshes, orange obstacles and a green goal x-axis. Enable
+**NEO → Namespaces → Capsules** to overlay the controller's collision model.
+The mesh itself is not used for distance checks. Markers expire after 350 ms.
+
+The [adapter](../ros/neo_description.py) maps the [ROS models](../CREDITS.md#ros-descriptions)
+to `joint_1` through `joint_N`. Inspect the controlled pose with
+`ros2 run tf2_ros tf2_echo base_link neo_tip` in the same ROS domain.
+
+| Preset | Correspondence with the numerical model |
+| --- | --- |
+| `panda` | `neo_tip` is the flange at `panda_link8`. Fingers are fixed 40 mm apart for display and excluded from collision checks |
+| `ur5e` | The DH origin coincides with UR's `base`, rotated 180° from its ROS base. The last DH frame coincides with `wrist_3_link` |
+| `iiwa14` | Joint 4 uses the simulator's opposite sign. Its 126 mm terminal offset puts `neo_tip` 26 mm behind the URDF flange |
+| `axis09` | Original numerical model, available through the headless launch only |
 
 ## Interface contract
 
